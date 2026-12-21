@@ -9,7 +9,7 @@ export default function Footer() {
             <img src={logo} alt="Poly Pept" className="h-10 w-auto" />
             <span className="text-xl font-extrabold text-brand-text">
               <span className="text-brand-red">Poly</span>
-              <span className="text-brand-green">Pept</span>
+              <span className="text-brand-green">Pep</span>
             </span>
           </div>
           <p className="text-sm text-brand-muted leading-relaxed">

@@ -105,7 +105,7 @@ export default function Header() {
             </span>
             <span className="text-2xl font-extrabold tracking-tight">
               <span className="text-brand-red">Poly</span>
-              <span className="text-brand-green">PEPT</span>
+              <span className="text-brand-green">PEP</span>
             </span>
           </div>
         </Link>
