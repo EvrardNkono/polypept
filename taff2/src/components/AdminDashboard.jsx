@@ -1,0 +1,550 @@
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { useStore } from '../context/StoreContext';
+
+export default function AdminDashboard() {
+  const [tab, setTab] = useState('overview');
+
+  const tabs = [
+    { id: 'overview', label: 'Overview' },
+    { id: 'products', label: 'Products' },
+    { id: 'categories', label: 'Categories' },
+    { id: 'partners', label: 'Partners' },
+    { id: 'banners', label: 'Banners' },
+  ];
+
+  return (
+    <div className="min-h-screen bg-brand-ivory flex">
+      {/* SIDEBAR */}
+      <aside className="w-64 bg-white border-r border-brand-border p-6 flex flex-col">
+        <Link to="/" className="text-xl font-extrabold tracking-tight mb-8">
+          <span className="text-brand-red">Poly</span>
+          <span className="text-brand-green">PEPT</span>
+          <span className="block text-xs font-normal text-brand-muted uppercase tracking-widest">
+            Admin
+          </span>
+        </Link>
+        <nav className="space-y-1">
+          {tabs.map((t) => (
+            <button
+              key={t.id}
+              onClick={() => setTab(t.id)}
+              className={`w-full text-left px-4 py-2.5 rounded-xl text-sm font-semibold transition ${
+                tab === t.id ? 'bg-brand-text text-white' : 'text-brand-text hover:bg-brand-ivory'
+              }`}
+            >
+              {t.label}
+            </button>
+          ))}
+        </nav>
+        <Link to="/" className="mt-auto text-xs text-brand-muted hover:text-brand-red transition">
+          ← Back to site
+        </Link>
+      </aside>
+
+      {/* CONTENT */}
+      <main className="flex-1 p-8 overflow-y-auto">
+        {tab === 'overview' && <Overview />}
+        {tab === 'products' && <ProductsManager />}
+        {tab === 'categories' && <CategoriesManager />}
+        {tab === 'partners' && <PartnersManager />}
+        {tab === 'banners' && <BannersManager />}
+      </main>
+    </div>
+  );
+}
+
+/* ================= OVERVIEW ================= */
+function Overview() {
+  const { products, categories, partners } = useStore();
+  const totalLikes = products.reduce((s, p) => s + (p.likes || 0), 0);
+  const deals = products.filter((p) => p.tags?.includes('deal')).length;
+
+  const stats = [
+    { label: 'Products', value: products.length },
+    { label: 'Categories', value: categories.length },
+    { label: 'Partners', value: partners.length },
+    { label: 'Total Likes', value: totalLikes },
+    { label: 'Active Deals', value: deals },
+  ];
+
+  return (
+    <div>
+      <h1 className="text-3xl font-extrabold text-brand-text mb-6">Overview</h1>
+      <div className="grid sm:grid-cols-2 lg:grid-cols-5 gap-4">
+        {stats.map((s) => (
+          <div key={s.label} className="rounded-2xl border border-brand-border bg-white p-5">
+            <p className="text-xs uppercase tracking-widest text-brand-muted">{s.label}</p>
+            <p className="text-3xl font-extrabold text-brand-text mt-1">{s.value}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/* ================= PRODUCTS ================= */
+function ProductsManager() {
+  const { products, addProduct, updateProduct, deleteProduct, categories } = useStore();
+  const [editing, setEditing] = useState(null);
+  const emptyForm = {
+    name: '',
+    category: categories[0]?.name || 'Recovery',
+    price: '',
+    oldPrice: '',
+    discount: '',
+    purity: '99.8%',
+    rating: '4.8',
+    reviews: '0',
+    likes: '0',
+    badge: '',
+    badgeColor: 'bg-brand-red text-white',
+    shortDesc: '',
+    description: '',
+    tags: [],
+    image: '',
+  };
+  const [form, setForm] = useState(emptyForm);
+
+  const startNew = () => {
+    setEditing('new');
+    setForm({ ...emptyForm, category: categories[0]?.name || 'Recovery' });
+  };
+
+  const startEdit = (p) => {
+    setEditing(p.id);
+    setForm({ ...p, tags: p.tags || [] });
+  };
+
+  const save = () => {
+    if (!form.name.trim()) return;
+    const data = {
+      ...form,
+      rating: Number(form.rating) || 0,
+      reviews: Number(form.reviews) || 0,
+      likes: Number(form.likes) || 0,
+      tags: form.tags || [],
+    };
+    if (editing === 'new') addProduct(data);
+    else updateProduct(editing, data);
+    setEditing(null);
+  };
+
+  const toggleTag = (tag) => {
+    setForm((f) => ({
+      ...f,
+      tags: f.tags.includes(tag) ? f.tags.filter((t) => t !== tag) : [...f.tags, tag],
+    }));
+  };
+
+  return (
+    <div>
+      <div className="flex items-center justify-between mb-6">
+        <h1 className="text-3xl font-extrabold text-brand-text">Products</h1>
+        <button
+          onClick={startNew}
+          className="px-5 py-2.5 rounded-full bg-brand-text text-white text-sm font-semibold"
+        >
+          + Add Product
+        </button>
+      </div>
+
+      {editing && (
+        <div className="rounded-2xl border border-brand-border bg-white p-6 mb-8 grid md:grid-cols-2 gap-4">
+          <Input label="Name" value={form.name} onChange={(v) => setForm({ ...form, name: v })} />
+          <Select
+            label="Category"
+            value={form.category}
+            onChange={(v) => setForm({ ...form, category: v })}
+            options={categories.map((c) => c.name)}
+          />
+          <Input label="Price (€)" value={form.price} onChange={(v) => setForm({ ...form, price: v })} />
+          <Input label="Old Price" value={form.oldPrice} onChange={(v) => setForm({ ...form, oldPrice: v })} />
+          <Input label="Discount" value={form.discount} onChange={(v) => setForm({ ...form, discount: v })} />
+          <Input label="Purity" value={form.purity} onChange={(v) => setForm({ ...form, purity: v })} />
+          <Input label="Rating (0-5)" value={form.rating} onChange={(v) => setForm({ ...form, rating: v })} />
+          <Input label="Reviews" value={form.reviews} onChange={(v) => setForm({ ...form, reviews: v })} />
+          <Input label="Likes" value={form.likes} onChange={(v) => setForm({ ...form, likes: v })} />
+          <Input label="Badge" value={form.badge} onChange={(v) => setForm({ ...form, badge: v })} />
+
+          <ImageInput value={form.image} onChange={(v) => setForm({ ...form, image: v })} />
+
+          <div className="md:col-span-2">
+            <label className="block text-xs font-semibold uppercase tracking-widest text-brand-muted mb-2">
+              Tags
+            </label>
+            <div className="flex flex-wrap gap-2">
+              {['best-seller', 'new', 'deal', 'favorite', 'top-rated'].map((t) => (
+                <button
+                  key={t}
+                  type="button"
+                  onClick={() => toggleTag(t)}
+                  className={`px-3 py-1.5 rounded-full text-xs font-semibold border ${
+                    form.tags.includes(t)
+                      ? 'bg-brand-text text-white border-brand-text'
+                      : 'border-brand-border text-brand-text'
+                  }`}
+                >
+                  {t}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <Textarea
+            label="Short Description"
+            value={form.shortDesc}
+            onChange={(v) => setForm({ ...form, shortDesc: v })}
+            className="md:col-span-2"
+          />
+          <Textarea
+            label="Description"
+            value={form.description}
+            onChange={(v) => setForm({ ...form, description: v })}
+            className="md:col-span-2"
+          />
+
+          <div className="md:col-span-2 flex gap-3">
+            <button onClick={save} className="px-6 py-2.5 rounded-full bg-brand-red text-white text-sm font-semibold">
+              Save
+            </button>
+            <button
+              onClick={() => setEditing(null)}
+              className="px-6 py-2.5 rounded-full border border-brand-border text-sm font-semibold"
+            >
+              Cancel
+            </button>
+          </div>
+        </div>
+      )}
+
+      <div className="space-y-3">
+        {products.map((p) => (
+          <div
+            key={p.id}
+            className="rounded-2xl border border-brand-border bg-white p-4 flex items-center justify-between gap-4"
+          >
+            <div className="flex items-center gap-4 min-w-0">
+              <div className="w-14 h-14 rounded-xl bg-brand-ivory border border-brand-border flex items-center justify-center shrink-0 overflow-hidden">
+                {p.image ? (
+                  <img src={p.image} alt={p.name} className="w-full h-full object-cover" />
+                ) : (
+                  <span className="text-xs font-mono text-brand-muted">HP</span>
+                )}
+              </div>
+              <div className="min-w-0">
+                <p className="font-bold text-brand-text truncate">{p.name}</p>
+                <p className="text-xs text-brand-muted">
+                  {p.category} · {p.price} · ★ {p.rating} · ❤ {p.likes || 0}
+                </p>
+                <div className="flex gap-1 mt-1 flex-wrap">
+                  {(p.tags || []).map((t) => (
+                    <span
+                      key={t}
+                      className="text-xs px-2 py-0.5 rounded-full bg-brand-ivory border border-brand-border text-brand-muted"
+                    >
+                      {t}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            </div>
+            <div className="flex gap-2 shrink-0">
+              <button
+                onClick={() => startEdit(p)}
+                className="px-4 py-2 rounded-full border border-brand-border text-xs font-semibold"
+              >
+                Edit
+              </button>
+              <button
+                onClick={() => deleteProduct(p.id)}
+                className="px-4 py-2 rounded-full border border-brand-red text-brand-red text-xs font-semibold"
+              >
+                Delete
+              </button>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/* ================= CATEGORIES ================= */
+function CategoriesManager() {
+  const { categories, addCategory, deleteCategory, products } = useStore();
+  const [form, setForm] = useState({ name: '', desc: '', image: '' });
+
+  const handleAdd = () => {
+    if (!form.name.trim()) return;
+    addCategory(form);
+    setForm({ name: '', desc: '', image: '' });
+  };
+
+  return (
+    <div>
+      <h1 className="text-3xl font-extrabold text-brand-text mb-6">Categories</h1>
+
+      <div className="rounded-2xl border border-brand-border bg-white p-6 mb-8 grid md:grid-cols-3 gap-4">
+        <Input label="Name" value={form.name} onChange={(v) => setForm({ ...form, name: v })} />
+        <Input label="Description" value={form.desc} onChange={(v) => setForm({ ...form, desc: v })} />
+        <Input label="Image URL" value={form.image} onChange={(v) => setForm({ ...form, image: v })} />
+        <div className="md:col-span-3">
+          <button
+            onClick={handleAdd}
+            className="px-6 py-2.5 rounded-full bg-brand-text text-white text-sm font-semibold"
+          >
+            + Add Category
+          </button>
+        </div>
+      </div>
+
+      <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+        {categories.map((c) => {
+          const count = products.filter((p) => p.category === c.name).length;
+          return (
+            <div key={c.id} className="rounded-2xl border border-brand-border bg-white overflow-hidden">
+              <div className="aspect-video bg-brand-ivory relative">
+                {c.image && (
+                  <img src={c.image} alt={c.name} className="w-full h-full object-cover" />
+                )}
+              </div>
+              <div className="p-4">
+                <p className="font-bold text-brand-text">{c.name}</p>
+                <p className="text-xs text-brand-muted line-clamp-2">{c.desc}</p>
+                <p className="text-xs text-brand-muted mt-2">
+                  {count} product{count > 1 ? 's' : ''}
+                </p>
+                <div className="mt-3 flex gap-2">
+                  <button
+                    onClick={() => deleteCategory(c.id)}
+                    className="px-3 py-1.5 rounded-full border border-brand-red text-brand-red text-xs font-semibold"
+                  >
+                    Delete
+                  </button>
+                </div>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+/* ================= PARTNERS ================= */
+function PartnersManager() {
+  const { partners, addPartner, deletePartner } = useStore();
+  const [form, setForm] = useState({ name: '', logo: '' });
+
+  const handleAdd = () => {
+    if (!form.name.trim()) return;
+    addPartner(form);
+    setForm({ name: '', logo: '' });
+  };
+
+  return (
+    <div>
+      <h1 className="text-3xl font-extrabold text-brand-text mb-6">Partners</h1>
+
+      <div className="rounded-2xl border border-brand-border bg-white p-6 mb-8 grid md:grid-cols-3 gap-4">
+        <Input label="Name" value={form.name} onChange={(v) => setForm({ ...form, name: v })} />
+        <ImageInput value={form.logo} onChange={(v) => setForm({ ...form, logo: v })} />
+        <div className="md:col-span-3">
+          <button
+            onClick={handleAdd}
+            className="px-6 py-2.5 rounded-full bg-brand-text text-white text-sm font-semibold"
+          >
+            + Add Partner
+          </button>
+        </div>
+      </div>
+
+      <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        {partners.map((p) => (
+          <div
+            key={p.id}
+            className="rounded-2xl border border-brand-border bg-white p-4 flex flex-col items-center"
+          >
+            <div className="h-16 flex items-center justify-center mb-2">
+              {p.logo ? (
+                <img src={p.logo} alt={p.name} className="max-h-12 object-contain" />
+              ) : (
+                <span className="text-xs text-brand-muted">No logo</span>
+              )}
+            </div>
+            <p className="text-sm font-bold text-brand-text">{p.name}</p>
+            <button
+              onClick={() => deletePartner(p.id)}
+              className="mt-3 px-3 py-1.5 rounded-full border border-brand-red text-brand-red text-xs font-semibold"
+            >
+              Delete
+            </button>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/* ================= BANNERS ================= */
+function BannersManager() {
+  const { banners, updateBanners } = useStore();
+  return (
+    <div>
+      <h1 className="text-3xl font-extrabold text-brand-text mb-6">Banners</h1>
+      <div className="grid md:grid-cols-2 gap-6">
+        <div className="rounded-2xl border border-brand-border bg-white p-6">
+          <ImageInput
+            value={banners.desktop}
+            onChange={(v) => updateBanners({ desktop: v })}
+          />
+          <div className="mt-4 aspect-video rounded-xl overflow-hidden bg-brand-ivory border border-brand-border">
+            {banners.desktop && (
+              <img src={banners.desktop} alt="Desktop banner" className="w-full h-full object-cover" />
+            )}
+          </div>
+        </div>
+
+        <div className="rounded-2xl border border-brand-border bg-white p-6">
+          <ImageInput
+            value={banners.mobile}
+            onChange={(v) => updateBanners({ mobile: v })}
+          />
+          <div className="mt-4 aspect-video rounded-xl overflow-hidden bg-brand-ivory border border-brand-border">
+            {banners.mobile && (
+              <img src={banners.mobile} alt="Mobile banner" className="w-full h-full object-cover" />
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ================= IMAGE INPUT (URL / Upload) ================= */
+function ImageInput({ value, onChange }) {
+  const [mode, setMode] = useState('url');
+
+  const handleFile = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => onChange(reader.result);
+    reader.readAsDataURL(file);
+  };
+
+  return (
+    <div className="md:col-span-2 rounded-xl border border-brand-border bg-brand-ivory p-4">
+      <div className="flex items-center justify-between mb-3">
+        <label className="text-xs font-semibold uppercase tracking-widest text-brand-muted">
+          Image
+        </label>
+        <div className="flex gap-1 border border-brand-border rounded-full overflow-hidden bg-white">
+          <button
+            type="button"
+            onClick={() => setMode('url')}
+            className={`px-3 py-1 text-xs font-semibold ${
+              mode === 'url' ? 'bg-brand-text text-white' : 'text-brand-text'
+            }`}
+          >
+            URL
+          </button>
+          <button
+            type="button"
+            onClick={() => setMode('upload')}
+            className={`px-3 py-1 text-xs font-semibold ${
+              mode === 'upload' ? 'bg-brand-text text-white' : 'text-brand-text'
+            }`}
+          >
+            Upload
+          </button>
+        </div>
+      </div>
+
+      {mode === 'url' ? (
+        <input
+          type="text"
+          value={value?.startsWith('data:') ? '' : value || ''}
+          onChange={(e) => onChange(e.target.value)}
+          placeholder="https://... or /assets/product.jpg"
+          className="w-full px-4 py-2.5 rounded-xl border border-brand-border bg-white text-sm outline-none focus:border-brand-green"
+        />
+      ) : (
+        <input
+          type="file"
+          accept="image/*"
+          onChange={handleFile}
+          className="w-full text-sm text-brand-muted file:mr-3 file:px-4 file:py-2 file:rounded-full file:border-0 file:bg-brand-text file:text-white file:text-xs file:font-semibold"
+        />
+      )}
+
+      {value && (
+        <div className="mt-3 flex items-center gap-3">
+          <div className="w-20 h-20 rounded-xl border border-brand-border bg-white overflow-hidden flex items-center justify-center">
+            <img src={value} alt="Preview" className="w-full h-full object-contain" />
+          </div>
+          <button
+            type="button"
+            onClick={() => onChange('')}
+            className="text-xs font-semibold text-brand-red hover:underline"
+          >
+            Remove image
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ================= UI HELPERS ================= */
+function Input({ label, value, onChange }) {
+  return (
+    <div>
+      <label className="block text-xs font-semibold uppercase tracking-widest text-brand-muted mb-1">
+        {label}
+      </label>
+      <input
+        type="text"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className="w-full px-4 py-2.5 rounded-xl border border-brand-border bg-brand-ivory text-sm outline-none focus:border-brand-green"
+      />
+    </div>
+  );
+}
+
+function Select({ label, value, onChange, options }) {
+  return (
+    <div>
+      <label className="block text-xs font-semibold uppercase tracking-widest text-brand-muted mb-1">
+        {label}
+      </label>
+      <select
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className="w-full px-4 py-2.5 rounded-xl border border-brand-border bg-brand-ivory text-sm outline-none"
+      >
+        {options.map((o) => (
+          <option key={o}>{o}</option>
+        ))}
+      </select>
+    </div>
+  );
+}
+
+function Textarea({ label, value, onChange, className = '' }) {
+  return (
+    <div className={className}>
+      <label className="block text-xs font-semibold uppercase tracking-widest text-brand-muted mb-1">
+        {label}
+      </label>
+      <textarea
+        rows={3}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className="w-full px-4 py-2.5 rounded-xl border border-brand-border bg-brand-ivory text-sm outline-none focus:border-brand-green resize-none"
+      />
+    </div>
+  );
+}
