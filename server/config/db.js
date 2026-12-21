@@ -6,17 +6,24 @@ if (!cached) {
 }
 
 export async function connectDB() {
-  if (cached.conn) return cached.conn;
+  if (cached.conn) {
+    return cached.conn;
+  }
 
   if (!cached.promise) {
-    cached.promise = mongoose.connect(process.env.MONGO_URI, {
+    const opts = {
       bufferCommands: false,
-    }).then((m) => m);
+      serverSelectionTimeoutMS: 15000,
+      socketTimeoutMS: 45000,
+      maxPoolSize: 10,
+      minPoolSize: 1,
+    };
+
+    cached.promise = mongoose.connect(process.env.MONGO_URI, opts).then((m) => m);
   }
 
   try {
     cached.conn = await cached.promise;
-    console.log('MongoDB connected');
     return cached.conn;
   } catch (err) {
     cached.promise = null;
