@@ -16,8 +16,20 @@ const app = express();
 app.use(cors());
 app.use(express.json({ limit: '10mb' }));
 
+// Route de santé (pas besoin de DB)
 app.get('/api/health', (req, res) => res.json({ ok: true }));
 
+// Connexion DB AVANT les routes
+app.use(async (req, res, next) => {
+  try {
+    await connectDB();
+    next();
+  } catch (err) {
+    res.status(500).json({ message: 'DB connection failed', error: err.message });
+  }
+});
+
+// Routes
 app.use('/api/auth', authRoutes);
 app.use('/api/products', productRoutes);
 app.use('/api/categories', categoryRoutes);
@@ -25,29 +37,10 @@ app.use('/api/partners', partnerRoutes);
 app.use('/api/banners', bannerRoutes);
 app.use('/api/orders', orderRoutes);
 
-// Connexion DB (appelée une seule fois par instance serverless)
-let connected = false;
-async function ensureDB() {
-  if (!connected) {
-    await connectDB();
-    connected = true;
-  }
-}
-
-app.use(async (req, res, next) => {
-  try {
-    await ensureDB();
-    next();
-  } catch (err) {
-    res.status(500).json({ message: 'DB connection failed' });
-  }
-});
-
-// En local : écoute sur un port
+// En local uniquement
 if (process.env.NODE_ENV !== 'production') {
   const PORT = process.env.PORT || 5001;
   app.listen(PORT, () => console.log(`Server running on http://localhost:${PORT}`));
 }
 
-// Vercel serverless : export de l'app
 export default app;
