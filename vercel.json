@@ -1,9 +1,4 @@
 {
-  "functions": {
-    "server/index.js": {
-      "runtime": "@vercel/node@3.0.27"
-    }
-  },
   "rewrites": [
     {
       "source": "/api/(.*)",
