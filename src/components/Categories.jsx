@@ -1,48 +1,18 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { products } from '../data/products';
-
-const categories = [
-  {
-    name: 'Recovery',
-    image: '/images/recovery.jpg',
-    desc: 'Tissue repair and regeneration research compounds.',
-    subcategories: ['Peptides', 'Stacks', 'Amino Blends'],
-  },
-  {
-    name: 'Research',
-    image: '/images/research.jpg',
-    desc: 'Reference-grade peptides for laboratory studies.',
-    subcategories: ['Peptides', 'Synthetic Analogs', 'Reagents'],
-  },
-  {
-    name: 'Longevity',
-    image: '/images/longevity.jpg',
-    desc: 'Cellular aging and vitality research protocols.',
-    subcategories: ['Peptides', 'Bioregulators', 'Telomere Support'],
-  },
-  {
-    name: 'Performance',
-    image: '/images/performance.jpg',
-    desc: 'Growth hormone secretagogues and performance analogs.',
-    subcategories: ['Peptides', 'Secretagogues', 'Stacks'],
-  },
-  {
-    name: 'Skin & Repair',
-    image: '/images/skin.jpg',
-    desc: 'Copper peptides and skin remodeling research.',
-    subcategories: ['Copper Peptides', 'Topical Research', 'Peptides'],
-  },
-  {
-    name: 'Immunity',
-    image: '/images/immunity.jpg',
-    desc: 'Immune modulation research peptides.',
-    subcategories: ['Thymic Peptides', 'Immunomodulators', 'Peptides'],
-  },
-];
+import { useStore } from '../context/StoreContext';
 
 export default function Categories() {
+  const { products, categories, loading } = useStore();
   const [hovered, setHovered] = useState(null);
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-brand-ivory">
+        <p className="text-brand-muted">Loading categories…</p>
+      </div>
+    );
+  }
 
   return (
     <div className="bg-brand-ivory min-h-screen">
@@ -67,22 +37,27 @@ export default function Categories() {
           {categories.map((cat) => {
             const count = products.filter((p) => p.category === cat.name).length;
 
+            const subcategories = cat.subcategories?.length
+              ? cat.subcategories
+              : ['Peptides', 'Stacks', 'Specials'];
+
             return (
               <Link
-                key={cat.name}
+                key={cat._id || cat.id || cat.name}
                 to={`/products?category=${encodeURIComponent(cat.name)}`}
                 onMouseEnter={() => setHovered(cat.name)}
                 onMouseLeave={() => setHovered(null)}
                 className="group relative rounded-2xl border border-brand-border bg-white overflow-hidden hover:shadow-2xl hover:border-brand-gold/50 transition-all duration-300"
               >
-                {/* Image */}
                 <div className="aspect-video bg-brand-ivory relative overflow-hidden">
-                  <img
-                    src={cat.image}
-                    alt={cat.name}
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                    onError={(e) => { e.target.style.display = 'none'; }}
-                  />
+                  {cat.image ? (
+                    <img
+                      src={cat.image}
+                      alt={cat.name}
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                      onError={(e) => { e.target.style.display = 'none'; }}
+                    />
+                  ) : null}
                   <div className="absolute inset-0 bg-linear-to-t from-black/50 to-transparent" />
                   <div className="absolute bottom-3 left-4 right-4 flex items-center justify-between">
                     <h2 className="text-lg font-bold text-white">{cat.name}</h2>
@@ -90,9 +65,10 @@ export default function Categories() {
                   </div>
                 </div>
 
-                {/* Sous-catégories au survol */}
                 <div className="p-5 relative">
-                  <p className="text-xs text-brand-muted leading-relaxed">{cat.desc}</p>
+                  <p className="text-xs text-brand-muted leading-relaxed">
+                    {cat.desc || 'Explore research-grade compounds in this category.'}
+                  </p>
 
                   <div
                     className={`overflow-hidden transition-all duration-300 ${
@@ -100,7 +76,7 @@ export default function Categories() {
                     }`}
                   >
                     <div className="flex flex-wrap gap-2">
-                      {cat.subcategories.map((sub) => (
+                      {subcategories.map((sub) => (
                         <span
                           key={sub}
                           className="px-2.5 py-1 rounded-full text-xs font-semibold bg-brand-ivory border border-brand-border text-brand-text"

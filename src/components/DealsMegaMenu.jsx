@@ -6,9 +6,11 @@ export default function DealsMegaMenu({ open, onClose }) {
   if (!open) return null;
 
   const deals = products
-    .filter((p) => p.tags?.includes('deal'))
+    .filter((p) => (p.tags || []).includes('deal'))
     .sort((a, b) => (b.discount || '').localeCompare(a.discount || ''))
     .slice(0, 3);
+
+  const productId = (p) => p._id || p.id;
 
   return (
     <div
@@ -29,8 +31,8 @@ export default function DealsMegaMenu({ open, onClose }) {
         <div className="p-5 grid grid-cols-3 gap-4">
           {deals.map((p) => (
             <Link
-              key={p.id}
-              to={`/products/${p.id}`}
+              key={productId(p)}
+              to={`/products/${productId(p)}`}
               onClick={onClose}
               className="group rounded-xl border border-brand-border overflow-hidden hover:shadow-lg transition flex flex-col"
             >

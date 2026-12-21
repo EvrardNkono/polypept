@@ -1,15 +1,35 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useNotification } from '../context/NotificationContext';
+import { api } from '../lib/api';
 
 export default function Account() {
   const { notify } = useNotification();
+  const navigate = useNavigate();
   const [mode, setMode] = useState('login');
   const [form, setForm] = useState({ email: '', password: '', name: '' });
+  const [loading, setLoading] = useState(false);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    notify(mode === 'login' ? '✅ Signed in successfully' : '✅ Account created successfully', 'success');
+    setLoading(true);
+    try {
+      let data;
+      if (mode === 'login') {
+        data = await api.login(form.email, form.password);
+        notify('✅ Signed in successfully', 'success');
+      } else {
+        data = await api.register({ name: form.name, email: form.email, password: form.password });
+        notify('✅ Account created successfully', 'success');
+      }
+      localStorage.setItem('hp_token', data.token);
+      localStorage.setItem('hp_user', JSON.stringify(data.user));
+      navigate('/');
+    } catch (err) {
+      notify(`❌ ${err.message}`, 'error');
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -83,9 +103,10 @@ export default function Account() {
             </div>
             <button
               type="submit"
-              className="w-full py-3 rounded-full bg-brand-text text-white font-semibold text-sm hover:bg-brand-red transition"
+              disabled={loading}
+              className="w-full py-3 rounded-full bg-brand-text text-white font-semibold text-sm hover:bg-brand-red transition disabled:opacity-60"
             >
-              {mode === 'login' ? 'Sign in' : 'Create account'}
+              {loading ? 'Please wait…' : mode === 'login' ? 'Sign in' : 'Create account'}
             </button>
           </form>
         </div>

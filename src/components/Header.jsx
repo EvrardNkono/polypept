@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import logo from '../assets/logo.webp';
 import CategoryMegaMenu from './CategoryMegaMenu';
@@ -12,11 +12,11 @@ export default function Header() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('All Categories');
-
-  // Un seul menu actif à la fois : 'shop-by-category' | 'shop' | 'categories' | 'sale' | 'deals' | 'contact' | null
   const [activeMenu, setActiveMenu] = useState(null);
-  const closeTimer = useRef(null);
+  const [cartCount, setCartCount] = useState(0);
+  const [wishlistCount, setWishlistCount] = useState(0);
 
+  const closeTimer = useRef(null);
   const navigate = useNavigate();
   const { categories } = useStore();
 
@@ -43,6 +43,30 @@ export default function Header() {
       setMobileMenuOpen(false);
     }
   };
+
+  const readCounts = () => {
+    try {
+      const cart = JSON.parse(localStorage.getItem('hp_cart') || '[]');
+      const wishlist = JSON.parse(localStorage.getItem('hp_wishlist') || '[]');
+      setCartCount(cart.reduce((sum, i) => sum + (i.qty || 1), 0));
+      setWishlistCount(wishlist.length);
+    } catch {
+      setCartCount(0);
+      setWishlistCount(0);
+    }
+  };
+
+  useEffect(() => {
+    readCounts();
+    window.addEventListener('cart-updated', readCounts);
+    window.addEventListener('wishlist-updated', readCounts);
+    window.addEventListener('storage', readCounts);
+    return () => {
+      window.removeEventListener('cart-updated', readCounts);
+      window.removeEventListener('wishlist-updated', readCounts);
+      window.removeEventListener('storage', readCounts);
+    };
+  }, []);
 
   return (
     <header className="sticky top-0 z-50 bg-white shadow-sm">
@@ -96,7 +120,7 @@ export default function Header() {
             >
               <option>All Categories</option>
               {categories.map((c) => (
-                <option key={c.id}>{c.name}</option>
+                <option key={c._id || c.id || c.name}>{c.name}</option>
               ))}
             </select>
             <input
@@ -129,7 +153,7 @@ export default function Header() {
               <path strokeLinecap="round" strokeLinejoin="round" d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12z" />
             </svg>
             <span className="absolute -top-2 -right-2 w-5 h-5 rounded-full bg-brand-green text-white text-xs font-bold flex items-center justify-center leading-none">
-              0
+              {wishlistCount}
             </span>
           </Link>
 
@@ -138,7 +162,7 @@ export default function Header() {
               <path strokeLinecap="round" strokeLinejoin="round" d="M2.25 3h1.386c.51 0 .955.343 1.087.835l.383 1.437M7.5 14.25a3 3 0 00-3 3h15.75m-12.75-3h11.218c1.121-2.3 2.1-4.684 2.924-7.138a60.114 60.114 0 00-16.536-1.84M7.5 14.25L5.106 5.272M6 20.25a.75.75 0 11-1.5 0 .75.75 0 011.5 0zm12.75 0a.75.75 0 11-1.5 0 .75.75 0 011.5 0z" />
             </svg>
             <span className="absolute -top-2 -right-2 w-5 h-5 rounded-full bg-brand-red text-white text-xs font-bold flex items-center justify-center leading-none">
-              0
+              {cartCount}
             </span>
           </Link>
 

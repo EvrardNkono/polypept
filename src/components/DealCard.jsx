@@ -1,12 +1,16 @@
 import { Link } from 'react-router-dom';
 import { useState, useEffect } from 'react';
 import { useNotification } from '../context/NotificationContext';
+import { useStore } from '../context/StoreContext';
 
 export default function DealCard({ product }) {
   const { notify } = useNotification();
+  const { likeProduct } = useStore();
   const [liked, setLiked] = useState(false);
-  const [likes, setLikes] = useState(product.reviews || 0);
+  const [likes, setLikes] = useState(product.likes ?? product.reviews ?? 0);
   const [timeLeft, setTimeLeft] = useState({ h: 14, m: 32, s: 0 });
+
+  const id = product._id || product.id;
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -25,9 +29,49 @@ export default function DealCard({ product }) {
   const handleLike = (e) => {
     e.preventDefault();
     e.stopPropagation();
-    setLiked(!liked);
-    setLikes(liked ? likes - 1 : likes + 1);
-    notify(liked ? `Removed from favorites` : `Added ${product.name} to favorites`, 'info', product);
+    const nextLiked = !liked;
+    setLiked(nextLiked);
+    setLikes(nextLiked ? likes + 1 : likes - 1);
+    likeProduct(id);
+
+    try {
+      const saved = JSON.parse(localStorage.getItem('hp_wishlist') || '[]');
+      const without = saved.filter((x) => x !== id);
+      const next = nextLiked ? [...without, id] : without;
+      localStorage.setItem('hp_wishlist', JSON.stringify(next));
+      window.dispatchEvent(new Event('wishlist-updated'));
+    } catch {
+      // ignore
+    }
+
+    notify(
+      nextLiked ? `Added ${product.name} to favorites` : 'Removed from favorites',
+      'info',
+      product
+    );
+  };
+
+  const addToCart = () => {
+    try {
+      const saved = JSON.parse(localStorage.getItem('hp_cart') || '[]');
+      const existing = saved.find((i) => i.id === id);
+      if (existing) {
+        existing.qty += 1;
+      } else {
+        saved.push({
+          id,
+          name: product.name,
+          price: product.price,
+          qty: 1,
+          purity: product.purity,
+        });
+      }
+      localStorage.setItem('hp_cart', JSON.stringify(saved));
+      window.dispatchEvent(new Event('cart-updated'));
+    } catch {
+      // ignore
+    }
+    notify(`⚡ Flash deal: ${product.name} added to cart`, 'sale', product);
   };
 
   return (
@@ -37,19 +81,31 @@ export default function DealCard({ product }) {
       <div className="relative p-5 flex-1">
         <div className="flex items-start justify-between">
           <span className="text-2xl font-extrabold text-brand-red">{product.price}</span>
-          <span className="text-xs font-bold bg-brand-red text-white px-2 py-1 rounded-full">
-            {product.discount}
-          </span>
+          {product.discount && (
+            <span className="text-xs font-bold bg-brand-red text-white px-2 py-1 rounded-full">
+              {product.discount}
+            </span>
+          )}
         </div>
 
         <Link
-          to={`/products/${product.id}`}
+          to={`/products/${id}`}
           className="aspect-square rounded-xl bg-brand-ivory flex items-center justify-center my-4 relative overflow-hidden"
         >
-          <div className="w-24 h-24 rounded-full bg-brand-red/15 blur-xl" />
-          <span className="relative text-xs font-mono uppercase tracking-widest text-brand-muted">
-            Poly Pept
-          </span>
+          {product.image ? (
+            <img
+              src={product.image}
+              alt={product.name}
+              className="w-full h-full object-cover"
+            />
+          ) : (
+            <>
+              <div className="w-24 h-24 rounded-full bg-brand-red/15 blur-xl" />
+              <span className="relative text-xs font-mono uppercase tracking-widest text-brand-muted">
+                Poly Pept
+              </span>
+            </>
+          )}
         </Link>
 
         <div className="flex items-center justify-between">
@@ -66,7 +122,7 @@ export default function DealCard({ product }) {
           </button>
         </div>
 
-        <Link to={`/products/${product.id}`}>
+        <Link to={`/products/${id}`}>
           <h3 className="text-base font-bold text-brand-text group-hover:text-brand-red transition line-clamp-1">
             {product.name}
           </h3>
@@ -90,7 +146,7 @@ export default function DealCard({ product }) {
 
       <div className="px-5 pb-5">
         <button
-          onClick={() => notify(`⚡ Flash deal: ${product.name} added to cart`, 'sale', product)}
+          onClick={addToCart}
           className="w-full py-2.5 rounded-full bg-brand-red text-white text-xs font-bold uppercase tracking-wider hover:bg-brand-text transition"
         >
           Add to cart

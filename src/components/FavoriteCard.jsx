@@ -1,18 +1,62 @@
 import { Link } from 'react-router-dom';
 import { useState } from 'react';
 import { useNotification } from '../context/NotificationContext';
+import { useStore } from '../context/StoreContext';
 
 export default function FavoriteCard({ product }) {
   const { notify } = useNotification();
+  const { likeProduct } = useStore();
   const [liked, setLiked] = useState(true);
-  const [likes, setLikes] = useState(product.reviews || 0);
+  const [likes, setLikes] = useState(product.likes ?? product.reviews ?? 0);
+
+  const id = product._id || product.id;
 
   const handleLike = (e) => {
     e.preventDefault();
     e.stopPropagation();
-    setLiked(!liked);
-    setLikes(liked ? likes - 1 : likes + 1);
-    notify(liked ? `Removed from favorites` : `Added ${product.name} to favorites`, 'info', product);
+    const nextLiked = !liked;
+    setLiked(nextLiked);
+    setLikes(nextLiked ? likes + 1 : likes - 1);
+    likeProduct(id);
+
+    try {
+      const saved = JSON.parse(localStorage.getItem('hp_wishlist') || '[]');
+      const without = saved.filter((x) => x !== id);
+      const next = nextLiked ? [...without, id] : without;
+      localStorage.setItem('hp_wishlist', JSON.stringify(next));
+      window.dispatchEvent(new Event('wishlist-updated'));
+    } catch {
+      // ignore
+    }
+
+    notify(
+      nextLiked ? `Added ${product.name} to favorites` : 'Removed from favorites',
+      'info',
+      product
+    );
+  };
+
+  const addToCart = () => {
+    try {
+      const saved = JSON.parse(localStorage.getItem('hp_cart') || '[]');
+      const existing = saved.find((i) => i.id === id);
+      if (existing) {
+        existing.qty += 1;
+      } else {
+        saved.push({
+          id,
+          name: product.name,
+          price: product.price,
+          qty: 1,
+          purity: product.purity,
+        });
+      }
+      localStorage.setItem('hp_cart', JSON.stringify(saved));
+      window.dispatchEvent(new Event('cart-updated'));
+    } catch {
+      // ignore
+    }
+    notify(`💎 ${product.name} added to cart`, 'info', product);
   };
 
   return (
@@ -36,17 +80,27 @@ export default function FavoriteCard({ product }) {
       </div>
 
       <Link
-        to={`/products/${product.id}`}
+        to={`/products/${id}`}
         className="aspect-square rounded-xl bg-brand-ivory flex items-center justify-center mb-4 relative overflow-hidden"
       >
-        <div className="w-20 h-20 rounded-full bg-brand-gold/20 blur-xl" />
-        <span className="relative text-xs font-mono uppercase tracking-widest text-brand-muted">
-          Poly Pept
-        </span>
+        {product.image ? (
+          <img
+            src={product.image}
+            alt={product.name}
+            className="w-full h-full object-cover"
+          />
+        ) : (
+          <>
+            <div className="w-20 h-20 rounded-full bg-brand-gold/20 blur-xl" />
+            <span className="relative text-xs font-mono uppercase tracking-widest text-brand-muted">
+              Poly Pept
+            </span>
+          </>
+        )}
       </Link>
 
       <p className="text-xs uppercase tracking-widest text-brand-muted">{product.category}</p>
-      <Link to={`/products/${product.id}`}>
+      <Link to={`/products/${id}`}>
         <h3 className="mt-0.5 text-base font-bold text-brand-text group-hover:text-brand-gold transition line-clamp-2">
           {product.name}
         </h3>
@@ -62,12 +116,20 @@ export default function FavoriteCard({ product }) {
 
       <div className="mt-4 pt-3 border-t border-brand-gold/20 flex items-center justify-between">
         <span className="text-base font-extrabold text-brand-text">{product.price}</span>
-        <button
-          onClick={() => notify(`💎 ${product.name} added to favorites`, 'info', product)}
-          className="px-3 py-1.5 rounded-full bg-brand-gold text-white text-xs font-bold uppercase tracking-wider hover:opacity-90 transition"
-        >
-          Favorite
-        </button>
+        <div className="flex gap-2">
+          <button
+            onClick={addToCart}
+            className="px-3 py-1.5 rounded-full border border-brand-border text-brand-text text-xs font-bold uppercase tracking-wider hover:border-brand-gold transition"
+          >
+            Add
+          </button>
+          <button
+            onClick={handleLike}
+            className="px-3 py-1.5 rounded-full bg-brand-gold text-white text-xs font-bold uppercase tracking-wider hover:opacity-90 transition"
+          >
+            {liked ? 'Liked' : 'Favorite'}
+          </button>
+        </div>
       </div>
     </article>
   );

@@ -1,9 +1,49 @@
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { products } from '../data/products';
+import { useStore } from '../context/StoreContext';
 import FavoriteCard from './FavoriteCard';
 
 export default function Wishlist() {
-  const favorites = products.filter((p) => p.tags.includes('favorite'));
+  const { products, loading } = useStore();
+  const [wishlistIds, setWishlistIds] = useState([]);
+
+  useEffect(() => {
+    const read = () => {
+      try {
+        const saved = JSON.parse(localStorage.getItem('hp_wishlist') || '[]');
+        setWishlistIds(saved);
+      } catch {
+        setWishlistIds([]);
+      }
+    };
+    read();
+    window.addEventListener('wishlist-updated', read);
+    window.addEventListener('storage', read);
+    return () => {
+      window.removeEventListener('wishlist-updated', read);
+      window.removeEventListener('storage', read);
+    };
+  }, []);
+
+  const productId = (p) => p._id || p.id;
+
+  // Si l'utilisateur a une wishlist locale, on l'utilise.
+  // Sinon, on affiche les produits tagués "favorite" comme suggestion.
+  const localFavorites = wishlistIds.length > 0
+    ? products.filter((p) => wishlistIds.includes(productId(p)))
+    : [];
+
+  const taggedFavorites = products.filter((p) => (p.tags || []).includes('favorite'));
+
+  const favorites = localFavorites.length > 0 ? localFavorites : taggedFavorites;
+
+  if (loading) {
+    return (
+      <div className="bg-brand-ivory min-h-screen flex items-center justify-center">
+        <p className="text-brand-muted">Loading wishlist…</p>
+      </div>
+    );
+  }
 
   return (
     <div className="bg-brand-ivory min-h-screen">
@@ -27,14 +67,17 @@ export default function Wishlist() {
         {favorites.length === 0 ? (
           <div className="text-center py-24">
             <p className="text-brand-muted mb-6">Your wishlist is empty.</p>
-            <Link to="/products" className="inline-block px-8 py-4 rounded-full bg-brand-text text-white font-semibold hover:bg-brand-red transition shadow-lg">
+            <Link
+              to="/products"
+              className="inline-block px-8 py-4 rounded-full bg-brand-text text-white font-semibold hover:bg-brand-red transition shadow-lg"
+            >
               Browse products
             </Link>
           </div>
         ) : (
           <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
             {favorites.map((p) => (
-              <FavoriteCard key={p.id} product={p} />
+              <FavoriteCard key={productId(p)} product={p} />
             ))}
           </div>
         )}

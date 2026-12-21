@@ -1,30 +1,87 @@
 import { Link } from 'react-router-dom';
 import { useState } from 'react';
 import { useNotification } from '../context/NotificationContext';
+import { useStore } from '../context/StoreContext';
 
 export default function ProductCard({ product }) {
   const { notify } = useNotification();
+  const { likeProduct } = useStore();
   const [liked, setLiked] = useState(false);
-  const [likes, setLikes] = useState(product.reviews || 0);
+  const [likes, setLikes] = useState(product.likes ?? product.reviews ?? 0);
+
+  const id = product._id || product.id;
 
   const handleLike = (e) => {
     e.preventDefault();
     e.stopPropagation();
-    setLiked(!liked);
-    setLikes(liked ? likes - 1 : likes + 1);
-    notify(liked ? `Removed from favorites` : `Added ${product.name} to favorites`, 'info', product);
+    const nextLiked = !liked;
+    setLiked(nextLiked);
+    setLikes(nextLiked ? likes + 1 : likes - 1);
+    likeProduct(id);
+
+    // Mettre à jour la wishlist locale
+    try {
+      const saved = JSON.parse(localStorage.getItem('hp_wishlist') || '[]');
+      const without = saved.filter((x) => x !== id);
+      const next = nextLiked ? [...without, id] : without;
+      localStorage.setItem('hp_wishlist', JSON.stringify(next));
+      window.dispatchEvent(new Event('wishlist-updated'));
+    } catch {
+      // ignore
+    }
+
+    notify(
+      nextLiked ? `Added ${product.name} to favorites` : 'Removed from favorites',
+      'info',
+      product
+    );
+  };
+
+  const addToCart = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    try {
+      const saved = JSON.parse(localStorage.getItem('hp_cart') || '[]');
+      const existing = saved.find((i) => i.id === id);
+      if (existing) {
+        existing.qty += 1;
+      } else {
+        saved.push({
+          id,
+          name: product.name,
+          price: product.price,
+          qty: 1,
+          purity: product.purity,
+        });
+      }
+      localStorage.setItem('hp_cart', JSON.stringify(saved));
+      window.dispatchEvent(new Event('cart-updated'));
+    } catch {
+      // ignore
+    }
+    notify(`🛒 ${product.name} added to cart`, 'sale', product);
   };
 
   return (
     <article className="group shrink-0 snap-start w-72 bg-white rounded-2xl border border-brand-border overflow-hidden hover:shadow-xl transition-all duration-300 flex flex-col">
       <Link
-        to={`/products/${product.id}`}
+        to={`/products/${id}`}
         className="relative aspect-square bg-brand-ivory flex items-center justify-center p-8"
       >
-        <div className="w-24 h-24 rounded-full bg-linear-to-br from-brand-red/10 to-brand-green/10 blur-xl" />
-        <span className="relative text-xs font-mono uppercase tracking-widest text-brand-muted">
-          Poly Pept
-        </span>
+        {product.image ? (
+          <img
+            src={product.image}
+            alt={product.name}
+            className="w-full h-full object-cover"
+          />
+        ) : (
+          <>
+            <div className="w-24 h-24 rounded-full bg-linear-to-br from-brand-red/10 to-brand-green/10 blur-xl" />
+            <span className="relative text-xs font-mono uppercase tracking-widest text-brand-muted">
+              Poly Pept
+            </span>
+          </>
+        )}
         {product.badge && (
           <span className={`absolute top-3 left-3 text-xs font-bold uppercase tracking-wider px-2.5 py-1 rounded-full ${product.badgeColor}`}>
             {product.badge}
@@ -47,7 +104,7 @@ export default function ProductCard({ product }) {
           </button>
         </div>
 
-        <Link to={`/products/${product.id}`}>
+        <Link to={`/products/${id}`}>
           <h3 className="mt-1 text-base font-bold text-brand-text group-hover:text-brand-red transition line-clamp-1">
             {product.name}
           </h3>
@@ -65,7 +122,7 @@ export default function ProductCard({ product }) {
         <div className="mt-4 pt-3 border-t border-brand-border flex items-center justify-between">
           <span className="text-base font-extrabold text-brand-text">{product.price}</span>
           <button
-            onClick={() => notify(`🛒 ${product.name} added to cart`, 'sale', product)}
+            onClick={addToCart}
             className="text-xs font-semibold text-brand-red hover:underline"
           >
             Add to cart

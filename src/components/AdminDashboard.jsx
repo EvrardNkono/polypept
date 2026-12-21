@@ -1,9 +1,38 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useStore } from '../context/StoreContext';
 
 export default function AdminDashboard() {
   const [tab, setTab] = useState('overview');
+  const [isAdmin, setIsAdmin] = useState(false);
+
+  useEffect(() => {
+    try {
+      const user = JSON.parse(localStorage.getItem('hp_user') || 'null');
+      setIsAdmin(!!(user && user.isAdmin));
+    } catch {
+      setIsAdmin(false);
+    }
+  }, []);
+
+  if (!isAdmin) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-brand-ivory px-6">
+        <div className="max-w-md text-center rounded-2xl border border-brand-border bg-white p-8">
+          <h1 className="text-2xl font-extrabold text-brand-text mb-3">Admin access required</h1>
+          <p className="text-sm text-brand-muted mb-6">
+            Sign in with an administrator account to access the dashboard.
+          </p>
+          <Link
+            to="/account"
+            className="inline-block px-6 py-3 rounded-full bg-brand-text text-white text-sm font-semibold"
+          >
+            Go to sign in
+          </Link>
+        </div>
+      </div>
+    );
+  }
 
   const tabs = [
     { id: 'overview', label: 'Overview' },
@@ -15,7 +44,6 @@ export default function AdminDashboard() {
 
   return (
     <div className="min-h-screen bg-brand-ivory flex">
-      {/* SIDEBAR */}
       <aside className="w-64 bg-white border-r border-brand-border p-6 flex flex-col">
         <Link to="/" className="text-xl font-extrabold tracking-tight mb-8">
           <span className="text-brand-red">Poly</span>
@@ -42,7 +70,6 @@ export default function AdminDashboard() {
         </Link>
       </aside>
 
-      {/* CONTENT */}
       <main className="flex-1 p-8 overflow-y-auto">
         {tab === 'overview' && <Overview />}
         {tab === 'products' && <ProductsManager />}
@@ -54,16 +81,15 @@ export default function AdminDashboard() {
   );
 }
 
-/* ================= OVERVIEW ================= */
 function Overview() {
   const { products, categories, partners } = useStore();
   const totalLikes = products.reduce((s, p) => s + (p.likes || 0), 0);
-  const deals = products.filter((p) => p.tags?.includes('deal')).length;
+  const deals = products.filter((p) => (p.tags || []).includes('deal')).length;
 
   const stats = [
     { label: 'Products', value: products.length },
     { label: 'Categories', value: categories.length },
-    { label: 'Partners', value: partners.length },
+    { label: 'Partners', value: (partners || []).length },
     { label: 'Total Likes', value: totalLikes },
     { label: 'Active Deals', value: deals },
   ];
@@ -83,7 +109,6 @@ function Overview() {
   );
 }
 
-/* ================= PRODUCTS ================= */
 function ProductsManager() {
   const { products, addProduct, updateProduct, deleteProduct, categories } = useStore();
   const [editing, setEditing] = useState(null);
@@ -106,17 +131,19 @@ function ProductsManager() {
   };
   const [form, setForm] = useState(emptyForm);
 
+  const productId = (p) => p._id || p.id;
+
   const startNew = () => {
     setEditing('new');
     setForm({ ...emptyForm, category: categories[0]?.name || 'Recovery' });
   };
 
   const startEdit = (p) => {
-    setEditing(p.id);
+    setEditing(productId(p));
     setForm({ ...p, tags: p.tags || [] });
   };
 
-  const save = () => {
+  const save = async () => {
     if (!form.name.trim()) return;
     const data = {
       ...form,
@@ -125,8 +152,8 @@ function ProductsManager() {
       likes: Number(form.likes) || 0,
       tags: form.tags || [],
     };
-    if (editing === 'new') addProduct(data);
-    else updateProduct(editing, data);
+    if (editing === 'new') await addProduct(data);
+    else await updateProduct(editing, data);
     setEditing(null);
   };
 
@@ -221,7 +248,7 @@ function ProductsManager() {
       <div className="space-y-3">
         {products.map((p) => (
           <div
-            key={p.id}
+            key={productId(p)}
             className="rounded-2xl border border-brand-border bg-white p-4 flex items-center justify-between gap-4"
           >
             <div className="flex items-center gap-4 min-w-0">
@@ -257,7 +284,7 @@ function ProductsManager() {
                 Edit
               </button>
               <button
-                onClick={() => deleteProduct(p.id)}
+                onClick={() => deleteProduct(productId(p))}
                 className="px-4 py-2 rounded-full border border-brand-red text-brand-red text-xs font-semibold"
               >
                 Delete
@@ -270,14 +297,15 @@ function ProductsManager() {
   );
 }
 
-/* ================= CATEGORIES ================= */
 function CategoriesManager() {
   const { categories, addCategory, deleteCategory, products } = useStore();
   const [form, setForm] = useState({ name: '', desc: '', image: '' });
 
-  const handleAdd = () => {
+  const categoryId = (c) => c._id || c.id;
+
+  const handleAdd = async () => {
     if (!form.name.trim()) return;
-    addCategory(form);
+    await addCategory(form);
     setForm({ name: '', desc: '', image: '' });
   };
 
@@ -303,7 +331,7 @@ function CategoriesManager() {
         {categories.map((c) => {
           const count = products.filter((p) => p.category === c.name).length;
           return (
-            <div key={c.id} className="rounded-2xl border border-brand-border bg-white overflow-hidden">
+            <div key={categoryId(c)} className="rounded-2xl border border-brand-border bg-white overflow-hidden">
               <div className="aspect-video bg-brand-ivory relative">
                 {c.image && (
                   <img src={c.image} alt={c.name} className="w-full h-full object-cover" />
@@ -317,7 +345,7 @@ function CategoriesManager() {
                 </p>
                 <div className="mt-3 flex gap-2">
                   <button
-                    onClick={() => deleteCategory(c.id)}
+                    onClick={() => deleteCategory(categoryId(c))}
                     className="px-3 py-1.5 rounded-full border border-brand-red text-brand-red text-xs font-semibold"
                   >
                     Delete
@@ -332,14 +360,15 @@ function CategoriesManager() {
   );
 }
 
-/* ================= PARTNERS ================= */
 function PartnersManager() {
   const { partners, addPartner, deletePartner } = useStore();
   const [form, setForm] = useState({ name: '', logo: '' });
 
-  const handleAdd = () => {
+  const partnerId = (p) => p._id || p.id;
+
+  const handleAdd = async () => {
     if (!form.name.trim()) return;
-    addPartner(form);
+    await addPartner(form);
     setForm({ name: '', logo: '' });
   };
 
@@ -363,7 +392,7 @@ function PartnersManager() {
       <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {partners.map((p) => (
           <div
-            key={p.id}
+            key={partnerId(p)}
             className="rounded-2xl border border-brand-border bg-white p-4 flex flex-col items-center"
           >
             <div className="h-16 flex items-center justify-center mb-2">
@@ -375,7 +404,7 @@ function PartnersManager() {
             </div>
             <p className="text-sm font-bold text-brand-text">{p.name}</p>
             <button
-              onClick={() => deletePartner(p.id)}
+              onClick={() => deletePartner(partnerId(p))}
               className="mt-3 px-3 py-1.5 rounded-full border border-brand-red text-brand-red text-xs font-semibold"
             >
               Delete
@@ -387,44 +416,118 @@ function PartnersManager() {
   );
 }
 
-/* ================= BANNERS ================= */
 function BannersManager() {
   const { banners, updateBanners } = useStore();
+  const [desktop, setDesktop] = useState(
+    Array.isArray(banners.desktop) ? banners.desktop : banners.desktop ? [banners.desktop] : []
+  );
+  const [mobile, setMobile] = useState(
+    Array.isArray(banners.mobile) ? banners.mobile : banners.mobile ? [banners.mobile] : []
+  );
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState(null);
+
+  useEffect(() => {
+    setDesktop(Array.isArray(banners.desktop) ? banners.desktop : banners.desktop ? [banners.desktop] : []);
+    setMobile(Array.isArray(banners.mobile) ? banners.mobile : banners.mobile ? [banners.mobile] : []);
+  }, [banners]);
+
+  const add = (type) => {
+    if (type === 'desktop') setDesktop([...desktop, '']);
+    else setMobile([...mobile, '']);
+  };
+
+  const setAt = (type, index, value) => {
+    if (type === 'desktop') {
+      const next = [...desktop];
+      next[index] = value;
+      setDesktop(next);
+    } else {
+      const next = [...mobile];
+      next[index] = value;
+      setMobile(next);
+    }
+  };
+
+  const remove = (type, index) => {
+    if (type === 'desktop') setDesktop(desktop.filter((_, i) => i !== index));
+    else setMobile(mobile.filter((_, i) => i !== index));
+  };
+
+  const save = async () => {
+    setSaving(true);
+    setMessage(null);
+    try {
+      await updateBanners({ desktop, mobile });
+      setMessage('Banners saved successfully');
+    } catch (err) {
+      console.error('Save banners error:', err);
+      setMessage(`Error: ${err.message}`);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const renderList = (type, list) => (
+    <div className="space-y-4">
+      {list.map((img, i) => (
+        <div key={i} className="rounded-xl border border-brand-border bg-brand-ivory p-4">
+          <ImageInput value={img} onChange={(v) => setAt(type, i, v)} />
+          <button
+            onClick={() => remove(type, i)}
+            className="mt-2 text-xs font-semibold text-brand-red hover:underline"
+          >
+            Remove banner
+          </button>
+        </div>
+      ))}
+      <button
+        onClick={() => add(type)}
+        className="px-4 py-2 rounded-full border border-brand-border text-xs font-semibold"
+      >
+        + Add {type} banner
+      </button>
+    </div>
+  );
+
   return (
     <div>
       <h1 className="text-3xl font-extrabold text-brand-text mb-6">Banners</h1>
       <div className="grid md:grid-cols-2 gap-6">
         <div className="rounded-2xl border border-brand-border bg-white p-6">
-          <ImageInput
-            value={banners.desktop}
-            onChange={(v) => updateBanners({ desktop: v })}
-          />
-          <div className="mt-4 aspect-video rounded-xl overflow-hidden bg-brand-ivory border border-brand-border">
-            {banners.desktop && (
-              <img src={banners.desktop} alt="Desktop banner" className="w-full h-full object-cover" />
-            )}
-          </div>
+          <h3 className="text-sm font-semibold uppercase tracking-widest text-brand-muted mb-4">
+            Desktop Banners
+          </h3>
+          {renderList('desktop', desktop)}
         </div>
-
         <div className="rounded-2xl border border-brand-border bg-white p-6">
-          <ImageInput
-            value={banners.mobile}
-            onChange={(v) => updateBanners({ mobile: v })}
-          />
-          <div className="mt-4 aspect-video rounded-xl overflow-hidden bg-brand-ivory border border-brand-border">
-            {banners.mobile && (
-              <img src={banners.mobile} alt="Mobile banner" className="w-full h-full object-cover" />
-            )}
-          </div>
+          <h3 className="text-sm font-semibold uppercase tracking-widest text-brand-muted mb-4">
+            Mobile Banners
+          </h3>
+          {renderList('mobile', mobile)}
         </div>
       </div>
+
+      {message && (
+        <p className={`mt-4 text-sm ${message.startsWith('Error') ? 'text-brand-red' : 'text-brand-green'}`}>
+          {message}
+        </p>
+      )}
+
+      <button
+        onClick={save}
+        disabled={saving}
+        className="mt-6 px-6 py-2.5 rounded-full bg-brand-red text-white text-sm font-semibold disabled:opacity-60"
+      >
+        {saving ? 'Saving…' : 'Save banners'}
+      </button>
     </div>
   );
 }
 
-/* ================= IMAGE INPUT (URL / Upload) ================= */
 function ImageInput({ value, onChange }) {
   const [mode, setMode] = useState('url');
+  const safeValue = typeof value === 'string' ? value : '';
 
   const handleFile = (e) => {
     const file = e.target.files?.[0];
@@ -465,7 +568,7 @@ function ImageInput({ value, onChange }) {
       {mode === 'url' ? (
         <input
           type="text"
-          value={value?.startsWith('data:') ? '' : value || ''}
+          value={safeValue.startsWith('data:') ? '' : safeValue}
           onChange={(e) => onChange(e.target.value)}
           placeholder="https://... or /assets/product.jpg"
           className="w-full px-4 py-2.5 rounded-xl border border-brand-border bg-white text-sm outline-none focus:border-brand-green"
@@ -479,10 +582,10 @@ function ImageInput({ value, onChange }) {
         />
       )}
 
-      {value && (
+      {safeValue && (
         <div className="mt-3 flex items-center gap-3">
           <div className="w-20 h-20 rounded-xl border border-brand-border bg-white overflow-hidden flex items-center justify-center">
-            <img src={value} alt="Preview" className="w-full h-full object-contain" />
+            <img src={safeValue} alt="Preview" className="w-full h-full object-contain" />
           </div>
           <button
             type="button"
@@ -497,7 +600,6 @@ function ImageInput({ value, onChange }) {
   );
 }
 
-/* ================= UI HELPERS ================= */
 function Input({ label, value, onChange }) {
   return (
     <div>

@@ -1,25 +1,35 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { products } from '../data/products';
+import { useStore } from '../context/StoreContext';
 import DealCard from './DealCard';
 
-const DEAL_CATEGORIES = [
-  { name: 'All', image: '/images/all-deals.jpg', desc: 'Every active offer in one place.' },
-  { name: 'Recovery', image: '/images/recovery.jpg', desc: 'Tissue repair deals.' },
-  { name: 'Research', image: '/images/research.jpg', desc: 'Reference-grade offers.' },
-  { name: 'Longevity', image: '/images/longevity.jpg', desc: 'Longevity protocols on sale.' },
-  { name: 'Performance', image: '/images/performance.jpg', desc: 'Performance compounds deals.' },
-  { name: 'Skin & Repair', image: '/images/skin.jpg', desc: 'Skin research offers.' },
-  { name: 'Immunity', image: '/images/immunity.jpg', desc: 'Immune research deals.' },
-];
-
 export default function Deals() {
+  const { products, categories, loading } = useStore();
   const [active, setActive] = useState('All');
 
-  const allDeals = products.filter((p) => p.tags.includes('deal'));
+  const productId = (p) => p._id || p.id;
+
+  const allDeals = products.filter((p) => (p.tags || []).includes('deal'));
   const filtered = active === 'All'
     ? allDeals
     : allDeals.filter((p) => p.category === active);
+
+  const dealCategories = [
+    { name: 'All', image: '/images/all-deals.jpg', desc: 'Every active offer in one place.' },
+    ...categories.map((c) => ({
+      name: c.name,
+      image: c.image || '/images/placeholder.jpg',
+      desc: c.desc || 'Explore deals in this category.',
+    })),
+  ];
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-brand-ivory">
+        <p className="text-brand-muted">Loading deals…</p>
+      </div>
+    );
+  }
 
   return (
     <div className="bg-brand-ivory min-h-screen">
@@ -40,10 +50,10 @@ export default function Deals() {
         </div>
       </section>
 
-      {/* CATÉGORIES DE DEALS */}
+      {/* CATEGORIES DE DEALS */}
       <section className="max-w-7xl mx-auto px-6 py-12">
         <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
-          {DEAL_CATEGORIES.map((cat) => {
+          {dealCategories.map((cat) => {
             const isActive = active === cat.name;
             return (
               <button
@@ -100,7 +110,7 @@ export default function Deals() {
         ) : (
           <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
             {filtered.map((p) => (
-              <DealCard key={p.id} product={p} />
+              <DealCard key={productId(p)} product={p} />
             ))}
           </div>
         )}

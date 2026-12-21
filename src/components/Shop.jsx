@@ -1,12 +1,11 @@
 import { useMemo, useState, useEffect } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { products } from '../data/products';
+import { useStore } from '../context/StoreContext';
 import ProductCard from './ProductCard';
 import DealCard from './DealCard';
 import NewCard from './NewCard';
 import FavoriteCard from './FavoriteCard';
 
-const CATEGORIES = ['All', 'Recovery', 'Research', 'Longevity', 'Performance', 'Skin & Repair', 'Immunity'];
 const TAGS = [
   { id: 'all', label: 'All' },
   { id: 'best-seller', label: 'Best Sellers' },
@@ -17,6 +16,7 @@ const TAGS = [
 ];
 
 export default function Shop() {
+  const { products, categories, loading } = useStore();
   const [searchParams, setSearchParams] = useSearchParams();
 
   const [category, setCategory] = useState('All');
@@ -29,7 +29,8 @@ export default function Shop() {
   const [view, setView] = useState('grid');
   const [mobileFilters, setMobileFilters] = useState(false);
 
-  // Synchronisation depuis l'URL vers l'état
+  const categoryNames = ['All', ...categories.map((c) => c.name)];
+
   useEffect(() => {
     const tagParam = searchParams.get('tag');
     const searchParam = searchParams.get('search');
@@ -44,7 +45,6 @@ export default function Shop() {
     }
   }, [searchParams]);
 
-  // Helper pour mettre à jour l'URL
   const updateParams = (updates) => {
     const params = new URLSearchParams(searchParams);
     Object.entries(updates).forEach(([key, value]) => {
@@ -67,10 +67,7 @@ export default function Shop() {
     updateParams({ tag: t === 'all' ? null : t });
   };
 
-  const handleSearchChange = (value) => {
-    setSearch(value);
-    // on ne met pas à jour l'URL à chaque frappe pour éviter de surcharger l'historique
-  };
+  const handleSearchChange = (value) => setSearch(value);
 
   const applySearchToUrl = () => {
     updateParams({ search: search.trim() || null });
@@ -87,23 +84,25 @@ export default function Shop() {
     setSearchParams(new URLSearchParams());
   };
 
+  const productId = (p) => p._id || p.id;
+
   const filtered = useMemo(() => {
     let list = [...products];
 
     if (category !== 'All') list = list.filter((p) => p.category === category);
-    if (tag !== 'all') list = list.filter((p) => p.tags.includes(tag));
+    if (tag !== 'all') list = list.filter((p) => (p.tags || []).includes(tag));
     if (search.trim()) {
       const q = search.toLowerCase();
       list = list.filter(
         (p) =>
-          p.name.toLowerCase().includes(q) ||
-          p.category.toLowerCase().includes(q) ||
-          p.shortDesc.toLowerCase().includes(q)
+          p.name?.toLowerCase().includes(q) ||
+          p.category?.toLowerCase().includes(q) ||
+          p.shortDesc?.toLowerCase().includes(q)
       );
     }
-    list = list.filter((p) => parseFloat(p.price.replace('€', '')) <= maxPrice);
-    list = list.filter((p) => parseFloat(p.purity) >= minPurity);
-    list = list.filter((p) => p.rating >= minRating);
+    list = list.filter((p) => parseFloat(String(p.price).replace('€', '')) <= maxPrice);
+    list = list.filter((p) => parseFloat(String(p.purity)) >= minPurity);
+    list = list.filter((p) => (p.rating || 0) >= minRating);
 
     switch (sortBy) {
       case 'price-asc':
@@ -122,17 +121,26 @@ export default function Shop() {
         break;
     }
     return list;
-  }, [category, tag, search, sortBy, maxPrice, minPurity, minRating]);
+  }, [products, category, tag, search, sortBy, maxPrice, minPurity, minRating]);
 
   const renderCard = (p) => {
-    if (p.tags.includes('deal')) return <DealCard key={p.id} product={p} />;
-    if (p.tags.includes('new')) return <NewCard key={p.id} product={p} />;
-    if (p.tags.includes('favorite')) return <FavoriteCard key={p.id} product={p} />;
-    return <ProductCard key={p.id} product={p} />;
+    const key = productId(p);
+    if ((p.tags || []).includes('deal')) return <DealCard key={key} product={p} />;
+    if ((p.tags || []).includes('new')) return <NewCard key={key} product={p} />;
+    if ((p.tags || []).includes('favorite')) return <FavoriteCard key={key} product={p} />;
+    return <ProductCard key={key} product={p} />;
   };
 
   const activeCategory = category !== 'All' ? category : null;
   const activeTag = tag !== 'all' ? TAGS.find((t) => t.id === tag)?.label : null;
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-brand-ivory">
+        <p className="text-brand-muted">Loading products…</p>
+      </div>
+    );
+  }
 
   const FiltersPanel = () => (
     <div className="space-y-8">
@@ -159,7 +167,7 @@ export default function Shop() {
       <div>
         <h4 className="text-xs font-semibold uppercase tracking-widest text-brand-muted mb-3">Category</h4>
         <ul className="space-y-1.5">
-          {CATEGORIES.map((c) => (
+          {categoryNames.map((c) => (
             <li key={c}>
               <button
                 onClick={() => handleCategoryChange(c)}
@@ -255,7 +263,6 @@ export default function Shop() {
 
   return (
     <div className="bg-brand-ivory min-h-screen">
-      {/* HEADER */}
       <section className="bg-white border-b border-brand-border">
         <div className="max-w-7xl mx-auto px-6 py-10">
           <nav className="text-xs uppercase tracking-widest text-brand-muted flex items-center gap-2 mb-4">
@@ -293,7 +300,6 @@ export default function Shop() {
         </div>
       </section>
 
-      {/* TOOLBAR */}
       <section className="border-b border-brand-border bg-white">
         <div className="max-w-7xl mx-auto px-6 py-4 flex flex-wrap items-center justify-between gap-4">
           <p className="text-sm text-brand-muted">
@@ -338,7 +344,6 @@ export default function Shop() {
         </div>
       </section>
 
-      {/* CONTENT */}
       <section className="max-w-7xl mx-auto px-6 py-12">
         <div className="grid lg:grid-cols-12 gap-10">
           <aside className="hidden lg:block lg:col-span-3">
@@ -367,15 +372,19 @@ export default function Shop() {
               <div className="space-y-4">
                 {filtered.map((p) => (
                   <div
-                    key={p.id}
+                    key={productId(p)}
                     className="bg-white rounded-2xl border border-brand-border p-4 flex flex-col md:flex-row items-start md:items-center gap-4 hover:shadow-lg transition"
                   >
-                    <div className="w-24 h-24 rounded-xl bg-brand-ivory border border-brand-border flex items-center justify-center shrink-0">
-                      <span className="text-xs font-mono text-brand-muted">Poly Pept</span>
+                    <div className="w-24 h-24 rounded-xl bg-brand-ivory border border-brand-border flex items-center justify-center shrink-0 overflow-hidden">
+                      {p.image ? (
+                        <img src={p.image} alt={p.name} className="w-full h-full object-cover" />
+                      ) : (
+                        <span className="text-xs font-mono text-brand-muted">Poly Pept</span>
+                      )}
                     </div>
                     <div className="flex-1 min-w-0">
                       <p className="text-xs uppercase tracking-widest text-brand-muted">{p.category}</p>
-                      <Link to={`/products/${p.id}`}>
+                      <Link to={`/products/${productId(p)}`}>
                         <h3 className="text-lg font-bold text-brand-text hover:text-brand-red transition">{p.name}</h3>
                       </Link>
                       <p className="text-xs text-brand-muted mt-1 line-clamp-2">{p.shortDesc}</p>
@@ -386,7 +395,7 @@ export default function Shop() {
                         <p className="text-xs text-brand-muted">★ {p.rating} ({p.reviews})</p>
                       </div>
                       <Link
-                        to={`/products/${p.id}`}
+                        to={`/products/${productId(p)}`}
                         className="px-4 py-2 rounded-full border border-brand-border text-xs font-semibold hover:border-brand-gold transition"
                       >
                         Details
@@ -400,7 +409,6 @@ export default function Shop() {
         </div>
       </section>
 
-      {/* MOBILE FILTERS */}
       {mobileFilters && (
         <div className="fixed inset-0 z-50 lg:hidden">
           <div className="absolute inset-0 bg-black/40" onClick={() => setMobileFilters(false)} />

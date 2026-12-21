@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { useNotification } from '../context/NotificationContext';
+import { useStore } from '../context/StoreContext';
 import Hero from './Hero';
 import ProductCard from './ProductCard';
 import DealCard from './DealCard';
@@ -8,7 +9,6 @@ import NewCard from './NewCard';
 import Partners from './Partners';
 import FavoriteCard from './FavoriteCard';
 import ProductSlider from './ProductSlider';
-import { products } from '../data/products';
 
 function Reveal({ children }) {
   const ref = useRef(null);
@@ -32,18 +32,28 @@ function Reveal({ children }) {
 
 export default function Home() {
   const { notify } = useNotification();
+  const { products, loading } = useStore();
 
-  // Test popup : déclenché une seule fois au montage
   useEffect(() => {
     notify('✅ Popup test — it works!', 'info');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const deals = products.filter((p) => p.tags.includes('deal'));
-  const bestSellers = products.filter((p) => p.tags.includes('best-seller'));
-  const newArrivals = products.filter((p) => p.tags.includes('new'));
-  const favorites = products.filter((p) => p.tags.includes('favorite'));
-  const topRated = products.filter((p) => p.tags.includes('top-rated'));
+  const productId = (p) => p._id || p.id;
+
+  const deals = products.filter((p) => (p.tags || []).includes('deal'));
+  const bestSellers = products.filter((p) => (p.tags || []).includes('best-seller'));
+  const newArrivals = products.filter((p) => (p.tags || []).includes('new'));
+  const favorites = products.filter((p) => (p.tags || []).includes('favorite'));
+  const topRated = products.filter((p) => (p.tags || []).includes('top-rated'));
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-brand-ivory">
+        <p className="text-brand-muted">Loading products…</p>
+      </div>
+    );
+  }
 
   return (
     <>
@@ -74,7 +84,7 @@ export default function Home() {
         <div className="max-w-7xl mx-auto">
           <Reveal>
             <ProductSlider title="Best deals of the week" subtitle="Limited-time offers" accent="red">
-              {deals.map((p) => <DealCard key={p.id} product={p} />)}
+              {deals.map((p) => <DealCard key={productId(p)} product={p} />)}
             </ProductSlider>
           </Reveal>
         </div>
@@ -85,7 +95,7 @@ export default function Home() {
         <div className="max-w-7xl mx-auto">
           <Reveal>
             <ProductSlider title="Best sellers" subtitle="Most requested by our community" accent="red">
-              {bestSellers.map((p) => <ProductCard key={p.id} product={p} />)}
+              {bestSellers.map((p) => <ProductCard key={productId(p)} product={p} />)}
             </ProductSlider>
           </Reveal>
         </div>
@@ -96,7 +106,7 @@ export default function Home() {
         <div className="max-w-7xl mx-auto">
           <Reveal>
             <ProductSlider title="New arrivals" subtitle="Freshly released compounds" accent="green">
-              {newArrivals.map((p) => <NewCard key={p.id} product={p} />)}
+              {newArrivals.map((p) => <NewCard key={productId(p)} product={p} />)}
             </ProductSlider>
           </Reveal>
         </div>
@@ -107,7 +117,7 @@ export default function Home() {
         <div className="max-w-7xl mx-auto">
           <Reveal>
             <ProductSlider title="Customer favorites" subtitle="Loved by our clients" accent="gold">
-              {favorites.map((p) => <FavoriteCard key={p.id} product={p} />)}
+              {favorites.map((p) => <FavoriteCard key={productId(p)} product={p} />)}
             </ProductSlider>
           </Reveal>
         </div>
@@ -118,13 +128,12 @@ export default function Home() {
         <div className="max-w-7xl mx-auto">
           <Reveal>
             <ProductSlider title="Top rated" subtitle="Highest purity and satisfaction" accent="gold">
-              {topRated.map((p) => <ProductCard key={p.id} product={p} />)}
+              {topRated.map((p) => <ProductCard key={productId(p)} product={p} />)}
             </ProductSlider>
           </Reveal>
         </div>
       </section>
 
-      {/* PARTNERS */}
       <Partners />
 
       {/* EXPLICATION PÉDAGOGIQUE */}
