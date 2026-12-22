@@ -10,7 +10,8 @@ export default function ProductCard({ product }) {
   const [likes, setLikes] = useState(product.likes ?? product.reviews ?? 0);
 
   const id = product._id || product.id;
-
+  console.log('[card]', { _id: product._id, id: product.id, name: product.name, keys: Object.keys(product) });
+  
   const handleLike = (e) => {
     e.preventDefault();
     e.stopPropagation();
