@@ -83,7 +83,7 @@ export default function Contact() {
           </div>
           <div className="rounded-2xl border border-brand-border bg-white p-6">
             <h3 className="text-sm font-semibold uppercase tracking-widest text-brand-muted mb-2">Phone</h3>
-            <p className="text-brand-text font-semibold">+1 234 567 890</p>
+            <p className="text-brand-text font-semibold">+6194831046</p>
           </div>
           <div className="rounded-2xl border border-brand-border bg-white p-6">
             <h3 className="text-sm font-semibold uppercase tracking-widest text-brand-muted mb-2">Support Hours</h3>

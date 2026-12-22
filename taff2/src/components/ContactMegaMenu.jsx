@@ -22,7 +22,7 @@ export default function ContactMegaMenu({ open, onClose }) {
           </div>
           <div>
             <p className="text-xs uppercase tracking-widest text-brand-muted">Phone</p>
-            <p className="font-semibold text-brand-text">+1 234 567 890</p>
+            <p className="font-semibold text-brand-text">+6194831046</p>
           </div>
           <div>
             <p className="text-xs uppercase tracking-widest text-brand-muted">Hours</p>

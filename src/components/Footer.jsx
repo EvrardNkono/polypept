@@ -31,7 +31,7 @@ export default function Footer() {
           <h4 className="text-sm uppercase tracking-widest text-brand-muted mb-4">Contact</h4>
           <ul className="space-y-2 text-sm text-brand-muted">
             <li>contact@Poly-pept.com</li>
-            <li>+1 234 567 890</li>
+            <li>+6194831046</li>
           </ul>
         </div>
 
