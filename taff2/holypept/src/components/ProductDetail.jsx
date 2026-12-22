@@ -51,7 +51,8 @@ export default function ProductDetail() {
               {product.name}
             </h1>
             <p className="mt-4 text-lg font-extrabold text-brand-red">
-              {product.price}
+              $ {product.price}
+
             </p>
 
             <p className="mt-6 text-brand-muted leading-relaxed">

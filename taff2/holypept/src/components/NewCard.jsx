@@ -62,7 +62,8 @@ export default function NewCard({ product }) {
         </div>
 
         <div className="mt-3 flex items-center justify-between">
-          <span className="text-lg font-extrabold text-brand-text">{product.price}</span>
+          <span className="text-lg font-extrabold text-brand-text">$ {product.price}
+</span>
           <button
             onClick={() => notify(`✨ ${product.name} added to cart`, 'info', product)}
             className="px-3 py-1.5 rounded-full bg-white text-brand-green text-xs font-bold uppercase tracking-wider border border-brand-green/30 hover:bg-brand-green hover:text-white transition"

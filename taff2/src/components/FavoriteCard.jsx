@@ -61,7 +61,8 @@ export default function FavoriteCard({ product }) {
       </div>
 
       <div className="mt-4 pt-3 border-t border-brand-gold/20 flex items-center justify-between">
-        <span className="text-base font-extrabold text-brand-text">{product.price}</span>
+        <span className="text-base font-extrabold text-brand-text">$ {product.price}
+</span>
         <button
           onClick={() => notify(`💎 ${product.name} added to favorites`, 'info', product)}
           className="px-3 py-1.5 rounded-full bg-brand-gold text-white text-xs font-bold uppercase tracking-wider hover:opacity-90 transition"

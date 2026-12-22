@@ -115,7 +115,8 @@ export default function FavoriteCard({ product }) {
       </div>
 
       <div className="mt-4 pt-3 border-t border-brand-gold/20 flex items-center justify-between">
-        <span className="text-base font-extrabold text-brand-text">{product.price}</span>
+        <span className="text-base font-extrabold text-brand-text">$ {product.price}
+</span>
         <div className="flex gap-2">
           <button
             onClick={addToCart}

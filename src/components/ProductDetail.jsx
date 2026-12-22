@@ -33,7 +33,8 @@ function MiniProductCard({ product }) {
         </h4>
         <div className="mt-auto pt-2 flex items-center justify-between gap-1">
           <span className="text-xs sm:text-sm font-extrabold text-brand-text truncate">
-            {product.price}
+            $ {product.price}
+
           </span>
           <span className="text-[9px] sm:text-[10px] font-semibold text-brand-red whitespace-nowrap">
             View →
@@ -219,7 +220,8 @@ export default function ProductDetail() {
               {product.name}
             </h1>
             <div className="mt-4 flex items-baseline gap-3">
-              <p className="text-lg font-extrabold text-brand-red">{product.price}</p>
+              <p className="text-lg font-extrabold text-brand-red">$ {product.price}
+</p>
               {product.oldPrice && (
                 <p className="text-sm text-brand-muted line-through">{product.oldPrice}</p>
               )}

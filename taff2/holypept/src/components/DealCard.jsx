@@ -36,7 +36,8 @@ export default function DealCard({ product }) {
 
       <div className="relative p-5 flex-1">
         <div className="flex items-start justify-between">
-          <span className="text-2xl font-extrabold text-brand-red">{product.price}</span>
+          <span className="text-2xl font-extrabold text-brand-red">$ {product.price}
+</span>
           <span className="text-xs font-bold bg-brand-red text-white px-2 py-1 rounded-full">
             {product.discount}
           </span>

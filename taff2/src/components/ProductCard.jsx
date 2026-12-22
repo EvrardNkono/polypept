@@ -63,7 +63,8 @@ export default function ProductCard({ product }) {
         </div>
 
         <div className="mt-4 pt-3 border-t border-brand-border flex items-center justify-between">
-          <span className="text-base font-extrabold text-brand-text">{product.price}</span>
+          <span className="text-base font-extrabold text-brand-text">$ {product.price}
+</span>
           <button
             onClick={() => notify(`🛒 ${product.name} added to cart`, 'sale', product)}
             className="text-xs font-semibold text-brand-red hover:underline"
