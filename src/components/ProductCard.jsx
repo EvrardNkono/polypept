@@ -123,7 +123,8 @@ export default function ProductCard({ product }) {
 
         <div className="mt-auto pt-2 sm:pt-4 border-t border-brand-border flex items-center justify-between gap-1">
           <span className="text-xs sm:text-base font-extrabold text-brand-text truncate">
-            $ $ {product.price}
+            $ {product.price}
+
 
           </span>
           <button
