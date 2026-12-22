@@ -5,196 +5,328 @@ import { MongoClient } from 'mongodb';
 const MONGO_URI = process.env.MONGO_URI;
 const DB_NAME = process.env.MONGO_DB || 'Polypept';
 const COLL_NAME = process.env.MONGO_COLLECTION || 'products';
+const SOURCE = 'crypto-roids.co/shop';
+const START = 'https://crypto-roids.co/shop/';
+const MAX_PAGES = 80;
+
+const DEFAULT_SHORT_DESC =
+  ' Estimated Delivery : Up to 4 business days\n Free Shipping: On all orders over €400';
+
+const TAG_POOL = ['best-seller', 'new', 'deal', 'favorite', 'top-rated'];
 
 console.log('[scraper] URI =', MONGO_URI ? MONGO_URI.replace(/:[^:@]+@/, ':***@') : 'MISSING');
 console.log('[scraper] DB  =', DB_NAME, '| COLL =', COLL_NAME);
 
-async function scrapeShop() {
-  const products = [];
-
-  const browser = await chromium.connectOverCDP('http://127.0.0.1:9222');
-  const context = browser.contexts()[0];
-
-  let page = context.pages().find((p) => p.url().includes('crypto-roids.co'));
-  if (!page) {
-    page = await context.newPage();
-    await page.goto('https://crypto-roids.co/shop/', {
-      waitUntil: 'domcontentloaded',
-      timeout: 60000,
-    });
-  }
-
-  console.log(`[+] Connecté à : ${page.url()}`);
-
-  await page.waitForLoadState('domcontentloaded').catch(() => {});
-  await page
-    .waitForSelector('li.product, .product, .products .product-item', { timeout: 30000 })
-    .catch(() => console.log('[!] Sélecteur non trouvé'));
-
-  await page.mouse.wheel(0, 3000);
-  await page.waitForTimeout(2000);
-
-  const raw = await page.evaluate(() => {
-    const cards = document.querySelectorAll('li.product, .product, .products .product-item');
-    return Array.from(cards).map((card) => {
-      const linkEl = card.querySelector('a');
-      const titleEl = card.querySelector('h2, h3, .woocommerce-loop-product__title, .product-title');
-      const priceEl = card.querySelector('.price, .amount, .woocommerce-Price-amount');
-      const imgEl = card.querySelector('img');
-      return {
-        name: titleEl ? titleEl.innerText.trim() : null,
-        url: linkEl ? linkEl.href : null,
-        price_raw: priceEl ? priceEl.innerText.trim() : null,
-        image: imgEl ? imgEl.src || imgEl.dataset.src : null,
-      };
-    });
-  });
-
-  console.log(`[+] ${raw.length} produits extraits`);
-
-  for (const item of raw) {
-    if (!item.url) continue;
-
-    let priceNum = null;
-    if (item.price_raw) {
-      const cleaned = item.price_raw
-        .replace(/\s/g, '')
-        .replace(',', '.')
-        .replace(/[^\d.]/g, '');
-      const m = cleaned.match(/\d+(\.\d+)?/);
-      if (m) priceNum = parseFloat(m[0]);
-    }
-
-    const priceStr = priceNum !== null ? String(priceNum) : '';
-
-    products.push({
-      // PAS de _id → Mongo génère un ObjectId (comme les produits manuels)
-
-      name: item.name || 'Sans nom',
-      category: 'Non classé',
-      price: priceStr,
-      oldPrice: null,
-      discount: null,
-      purity: '99.8%',
-      rating: 4.8,
-      reviews: 0,
-      likes: 0,
-      tags: [],
-      badge: '',
-      badgeColor: 'bg-brand-red text-white',
-      shortDesc: '',
-      description: '',
-      specs: {
-        molecularWeight: undefined,
-        purity: undefined,
-        form: undefined,
-        sterility: undefined,
-        storage: undefined,
-      },
-      highlights: [],
-      image: item.image || '',
-
-      url: item.url,
-      price_raw: item.price_raw,
-      price_num: priceNum,
-      source: 'crypto-roids.co/shop',
-      scraped_at: new Date(),
-    });
-  }
-
-  return products;
+function sleep(ms) {
+  return new Promise((r) => setTimeout(r, ms));
 }
 
-async function ensureUrlIndex(coll) {
-  const wanted = {
-    unique: true,
-    partialFilterExpression: { url: { $type: 'string' } },
+function parsePrice(raw) {
+  if (!raw) return null;
+  const cleaned = raw.replace(/\s/g, '').replace(',', '.');
+  const m = cleaned.match(/\d+(\.\d{1,2})?/);
+  return m ? parseFloat(m[0]) : null;
+}
+
+function randomLikes() {
+  return Math.floor(Math.random() * (231 - 50 + 1)) + 50;
+}
+
+function randomTags() {
+  const count = Math.random() < 0.5 ? 1 : 2;
+  const shuffled = [...TAG_POOL].sort(() => Math.random() - 0.5);
+  return shuffled.slice(0, count);
+}
+
+async function extractCards(page) {
+  return page.evaluate(() => {
+    const cards = document.querySelectorAll('li.product, .product, .products .product-item');
+    return Array.from(cards)
+      .map((card) => {
+        const linkEl = card.querySelector('a');
+        const titleEl = card.querySelector('h2, h3, .woocommerce-loop-product__title, .product-title');
+        const priceEl = card.querySelector('.price, .amount, .woocommerce-Price-amount');
+        const imgEl = card.querySelector('img');
+        const name = titleEl ? titleEl.innerText.trim() : null;
+        const url = linkEl ? linkEl.href : null;
+
+        let box = card;
+        let catClass = null;
+        while (box && !catClass) {
+          catClass = Array.from(box.classList).find((c) => c.startsWith('product_cat-'));
+          box = box.parentElement;
+        }
+        let category = catClass
+          ? catClass
+              .replace('product_cat-', '')
+              .split('-')
+              .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+              .join(' ')
+          : null;
+
+        if (!category && url) {
+          const m = url.match(/\/shop\/([^/]+)\//);
+          if (m) {
+            category = m[1]
+              .split('-')
+              .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+              .join(' ');
+          }
+        }
+
+        return {
+          category,
+          name,
+          url,
+          price_raw: priceEl ? priceEl.innerText.trim() : null,
+          image: imgEl ? imgEl.src || imgEl.dataset.src : null,
+        };
+      })
+      .filter((item) => item.name && item.url);
+  });
+}
+
+async function fetchDetails(page, url, retries = 3) {
+  for (let attempt = 1; attempt <= retries; attempt++) {
+    try {
+      const res = await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 30000 });
+      if (res?.status() === 403) {
+        const wait = 5000 * attempt;
+        console.log(`[!] 403 sur ${url} → attente ${wait}ms (tentative ${attempt}/${retries})`);
+        await sleep(wait);
+        continue;
+      }
+      if (!res?.ok()) throw new Error(`HTTP ${res?.status()}`);
+      return await page.evaluate(() => {
+        const extract = (el) => {
+          if (!el) return '';
+          el.querySelectorAll('script, style').forEach((n) => n.remove());
+          return el.innerText.trim();
+        };
+        return {
+          description: extract(document.querySelector('.woocommerce-Tabs-panel--description')),
+          shortDesc: extract(document.querySelector('.woocommerce-product-details__short-description')),
+        };
+      });
+    } catch (err) {
+      console.log(`[!] Détail impossible ${url} (tentative ${attempt}/${retries}) : ${err.message}`);
+      await sleep(3000 * attempt);
+    }
+  }
+  return {};
+}
+
+async function saveOne(coll, product) {
+  const { url, category, ...rest } = product;
+  if (!url) return;
+
+  const update = Object.fromEntries(
+    Object.entries({ ...rest, url, category }).filter(
+      ([, v]) => v !== null && v !== undefined && v !== ''
+    )
+  );
+  update.scraped_at = new Date();
+  update.source = SOURCE;
+  if (!update.shortDesc) update.shortDesc = DEFAULT_SHORT_DESC;
+
+  const defaults = {
+    oldPrice: null,
+    discount: null,
+    purity: '99.8%',
+    rating: 4.8,
+    reviews: randomLikes(),
+    likes: randomLikes(),
+    tags: randomTags(),
+    badge: '',
+    badgeColor: 'bg-brand-red text-white',
+    specs: {},
+    highlights: [],
   };
 
-  const indexes = await coll.indexes();
-  const urlIndexes = indexes.filter(
-    (i) => i.key && i.key.url === 1 && Object.keys(i.key).length === 1
+  if (category === 'Non classé') {
+    delete update.category;
+    defaults.category = category;
+  }
+
+  await coll.updateOne(
+    { url },
+    { $set: update, $setOnInsert: defaults },
+    { upsert: true }
   );
-
-  const isCompatible = (idx) =>
-    idx.unique === true && idx.partialFilterExpression?.url?.$type === 'string';
-
-  let hasCompatible = false;
-
-  for (const idx of urlIndexes) {
-    if (isCompatible(idx)) {
-      hasCompatible = true;
-      continue;
-    }
-    console.log(`[i] Index incompatible détecté (${idx.name}) → suppression`);
-    await coll.dropIndex(idx.name);
-  }
-
-  if (!hasCompatible) {
-    await coll.createIndex({ url: 1 }, { ...wanted, name: 'url_1' });
-    console.log('[+] Index url_1 (unique, partiel) créé');
-  } else {
-    console.log('[=] Index url_1 déjà compatible');
-  }
 }
 
-async function saveToMongo(products) {
+async function collectAndSave(listPage, detailPage, coll) {
+  const seen = new Set();
+  let saved = 0;
+  let lastCount = 0;
+  let stableRounds = 0;
+  let pageCount = 0;
+
+  while (true) {
+    const cards = await extractCards(listPage);
+    console.log(`[+] ${cards.length} cartes sur la page (${listPage.url()})`);
+
+    for (const item of cards) {
+      if (!item.url || seen.has(item.url)) continue;
+      if (!/\/shop\/[^/]+\//.test(item.url)) continue;
+      seen.add(item.url);
+
+      const priceNum = parsePrice(item.price_raw);
+      const details = await fetchDetails(detailPage, item.url);
+      const hasDesc = Boolean(details.description || details.shortDesc);
+
+      await saveOne(coll, {
+        name: item.name || 'Sans nom',
+        category: item.category || 'Non classé',
+        price: priceNum !== null ? String(priceNum) : '',
+        price_raw: item.price_raw,
+        price_num: priceNum,
+        image: item.image || '',
+        url: item.url,
+        description: details.description || '',
+        shortDesc: details.shortDesc || DEFAULT_SHORT_DESC,
+        description_ok: hasDesc,
+      });
+
+      saved++;
+      if (saved % 10 === 0) {
+        console.log(`[+] ${saved} produits enregistrés jusqu'ici`);
+      }
+
+      await sleep(1000 + Math.random() * 2000);
+    }
+
+    console.log(`[+] ${seen.size} produits uniques accumulés`);
+
+    const loadMore = listPage
+      .locator(
+        'button.load-more, .load-more, button:has-text("Load more"), button:has-text("Voir plus"), button:has-text("Afficher plus"), button:has-text("Show more"), a:has-text("Load more"), a:has-text("Voir plus")'
+      )
+      .first();
+    if (await loadMore.isVisible().catch(() => false)) {
+      console.log('[+] Bouton "Voir plus" → clic');
+      await loadMore.scrollIntoViewIfNeeded().catch(() => {});
+      await loadMore.click().catch(() => {});
+      await listPage.waitForTimeout(2000);
+      continue;
+    }
+
+    const nextLink = listPage.locator('a.next.page-numbers, a.next, a[rel="next"]').first();
+    if (await nextLink.isVisible().catch(() => false)) {
+      console.log('[+] Lien "Suivant" → navigation');
+      await nextLink.click().catch(() => {});
+      await listPage.waitForLoadState('domcontentloaded').catch(() => {});
+      await listPage.waitForTimeout(2000);
+      pageCount++;
+      if (pageCount > MAX_PAGES) {
+        console.log('[!] Limite de pages atteinte');
+        break;
+      }
+      continue;
+    }
+
+    if (seen.size === lastCount) {
+      stableRounds++;
+      if (stableRounds >= 2) {
+        console.log('[+] Plus de nouveaux produits → fin');
+        break;
+      }
+    } else {
+      stableRounds = 0;
+    }
+    lastCount = seen.size;
+    await listPage.waitForTimeout(1000);
+  }
+
+  return { saved, seen };
+}
+
+async function ensureCategories(categoriesColl, products) {
+  const names = [...new Set(products.map((p) => p.category).filter((c) => c && c !== 'Non classé'))];
+  for (const name of names) {
+    await categoriesColl.updateOne(
+      { name },
+      { $setOnInsert: { name, image: '', desc: '' } },
+      { upsert: true }
+    );
+  }
+  console.log(`[+] ${names.length} catégories vérifiées/créées`);
+}
+
+async function main() {
   const client = new MongoClient(MONGO_URI, {
     serverSelectionTimeoutMS: 15000,
     socketTimeoutMS: 45000,
   });
-  await client.connect();
 
   try {
-    const coll = client.db(DB_NAME).collection(COLL_NAME);
+    await client.connect();
+    const db = client.db(DB_NAME);
+    const coll = db.collection(COLL_NAME);
+    const categoriesColl = db.collection('categories');
 
-    await ensureUrlIndex(coll);
-
-    // Nettoyage one-shot : supprime les anciens docs scraper à _id SHA1 (non-ObjectId)
-    // pour éviter les doublons avec les nouveaux docs ObjectId.
-    const del = await coll.deleteMany({
-      source: 'crypto-roids.co/shop',
-      _id: { $not: { $type: 'objectId' } },
-    });
-    if (del.deletedCount) {
-      console.log(`[i] ${del.deletedCount} anciens docs scraper (SHA1) supprimés`);
+    const indexes = await coll.indexes();
+    const urlIndexes = indexes.filter(
+      (i) => i.key && i.key.url === 1 && Object.keys(i.key).length === 1
+    );
+    const isCompatible = (idx) =>
+      idx.unique === true && idx.partialFilterExpression?.url?.$type === 'string';
+    let hasCompatible = false;
+    for (const idx of urlIndexes) {
+      if (isCompatible(idx)) {
+        hasCompatible = true;
+        continue;
+      }
+      console.log(`[i] Index incompatible détecté (${idx.name}) → suppression`);
+      await coll.dropIndex(idx.name);
     }
-
-    // Upsert par url (pas par _id, puisque _id est maintenant généré par Mongo)
-    const ops = products.map((p) => ({
-      updateOne: {
-        filter: { url: p.url },
-        update: { $set: p },
-        upsert: true,
-      },
-    }));
-
-    if (ops.length) {
-      const result = await coll.bulkWrite(ops);
-      console.log(
-        `[+] MongoDB : ${result.upsertedCount} insérés, ${result.modifiedCount} mis à jour`
+    if (!hasCompatible) {
+      await coll.createIndex(
+        { url: 1 },
+        { unique: true, partialFilterExpression: { url: { $type: 'string' } }, name: 'url_1' }
       );
+      console.log('[+] Index url_1 (unique, partiel) créé');
+    } else {
+      console.log('[=] Index url_1 déjà compatible');
     }
+
+    // ⚠️ On ne supprime plus les produits existants
+    // const del = await coll.deleteMany({ source: SOURCE });
+
+    const browser = await chromium.connectOverCDP('http://127.0.0.1:9222');
+    const context = browser.contexts()[0];
+
+    let listPage = context.pages().find((p) => p.url().includes('crypto-roids.co/shop')) || (await context.newPage());
+    await listPage.goto(START, { waitUntil: 'domcontentloaded', timeout: 60000 });
+    await listPage
+      .waitForSelector('li.product, .product, .products .product-item', { timeout: 30000 })
+      .catch(() => {});
+
+    const detailPage = await context.newPage();
+
+    const { saved, seen } = await collectAndSave(listPage, detailPage, coll);
+    console.log(`\n[✓] Terminé — ${saved} produits enregistrés (${seen.size} uniques)`);
+
+    const scraperProducts = await coll.find({ source: SOURCE }).toArray();
+    await ensureCategories(categoriesColl, scraperProducts);
+
+    const fix = await coll.updateMany(
+      { source: SOURCE, id: { $exists: false } },
+      [{ $set: { id: { $toString: '$_id' } } }]
+    );
+    console.log(`[+] ${fix.modifiedCount} produits ont reçu un id`);
 
     const total = await coll.countDocuments();
-    const scraperDocs = await coll.countDocuments({ source: 'crypto-roids.co/shop' });
+    const scraperDocs = await coll.countDocuments({ source: SOURCE });
     console.log(`[debug] total = ${total} | scraper = ${scraperDocs}`);
+
+    await detailPage.close().catch(() => {});
   } finally {
     await client.close();
   }
 }
 
-async function main() {
-  const products = await scrapeShop();
-  if (products.length) {
-    await saveToMongo(products);
-    console.log(`[✓] Terminé — ${products.length} produits`);
-  } else {
-    console.log('[✗] Aucun produit extrait');
-  }
-}
-
 main().catch((err) => {
   console.error('[✗] Erreur :', err);
-  process.exit(1);
+  process.exitCode = 1;
 });

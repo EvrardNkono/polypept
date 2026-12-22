@@ -298,34 +298,84 @@ function ProductsManager() {
 }
 
 function CategoriesManager() {
-  const { categories, addCategory, deleteCategory, products } = useStore();
+  const { categories, addCategory, updateCategory, deleteCategory, products, updateProduct } = useStore();
+  const [editing, setEditing] = useState(null);
   const [form, setForm] = useState({ name: '', desc: '', image: '' });
 
   const categoryId = (c) => c._id || c.id;
+  const productId = (p) => p._id || p.id;
 
-  const handleAdd = async () => {
+  const startNew = () => {
+    setEditing('new');
+    setForm({ name: '', desc: '', image: '' });
+  };
+
+  const startEdit = (c) => {
+    setEditing(categoryId(c));
+    setForm({ name: c.name || '', desc: c.desc || '', image: c.image || '' });
+  };
+
+  const handleSave = async () => {
     if (!form.name.trim()) return;
-    await addCategory(form);
+
+    if (editing === 'new') {
+      await addCategory(form);
+    } else {
+      const old = categories.find((c) => categoryId(c) === editing);
+      await updateCategory(editing, form);
+
+      // Si le nom change, propager aux produits
+      if (old && old.name !== form.name) {
+        const impacted = products.filter((p) => p.category === old.name);
+        for (const p of impacted) {
+          await updateProduct(productId(p), { ...p, category: form.name });
+        }
+      }
+    }
+
+    setEditing(null);
+    setForm({ name: '', desc: '', image: '' });
+  };
+
+  const handleCancel = () => {
+    setEditing(null);
     setForm({ name: '', desc: '', image: '' });
   };
 
   return (
     <div>
-      <h1 className="text-3xl font-extrabold text-brand-text mb-6">Categories</h1>
-
-      <div className="rounded-2xl border border-brand-border bg-white p-6 mb-8 grid md:grid-cols-3 gap-4">
-        <Input label="Name" value={form.name} onChange={(v) => setForm({ ...form, name: v })} />
-        <Input label="Description" value={form.desc} onChange={(v) => setForm({ ...form, desc: v })} />
-        <Input label="Image URL" value={form.image} onChange={(v) => setForm({ ...form, image: v })} />
-        <div className="md:col-span-3">
-          <button
-            onClick={handleAdd}
-            className="px-6 py-2.5 rounded-full bg-brand-text text-white text-sm font-semibold"
-          >
-            + Add Category
-          </button>
-        </div>
+      <div className="flex items-center justify-between mb-6">
+        <h1 className="text-3xl font-extrabold text-brand-text">Categories</h1>
+        <button
+          onClick={startNew}
+          className="px-5 py-2.5 rounded-full bg-brand-text text-white text-sm font-semibold"
+        >
+          + Add Category
+        </button>
       </div>
+
+      {editing && (
+        <div className="rounded-2xl border border-brand-border bg-white p-6 mb-8 grid md:grid-cols-3 gap-4">
+          <Input label="Name" value={form.name} onChange={(v) => setForm({ ...form, name: v })} />
+          <Input label="Description" value={form.desc} onChange={(v) => setForm({ ...form, desc: v })} />
+          <ImageInput value={form.image} onChange={(v) => setForm({ ...form, image: v })} />
+
+          <div className="md:col-span-3 flex gap-3">
+            <button
+              onClick={handleSave}
+              className="px-6 py-2.5 rounded-full bg-brand-red text-white text-sm font-semibold"
+            >
+              Save
+            </button>
+            <button
+              onClick={handleCancel}
+              className="px-6 py-2.5 rounded-full border border-brand-border text-sm font-semibold"
+            >
+              Cancel
+            </button>
+          </div>
+        </div>
+      )}
 
       <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
         {categories.map((c) => {
@@ -344,6 +394,12 @@ function CategoriesManager() {
                   {count} product{count > 1 ? 's' : ''}
                 </p>
                 <div className="mt-3 flex gap-2">
+                  <button
+                    onClick={() => startEdit(c)}
+                    className="px-3 py-1.5 rounded-full border border-brand-border text-brand-text text-xs font-semibold"
+                  >
+                    Edit
+                  </button>
                   <button
                     onClick={() => deleteCategory(categoryId(c))}
                     className="px-3 py-1.5 rounded-full border border-brand-red text-brand-red text-xs font-semibold"
