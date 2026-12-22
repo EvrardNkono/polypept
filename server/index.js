@@ -14,13 +14,25 @@ dotenv.config();
 
 const app = express();
 
-app.use(cors());
+app.use(cors({
+  origin: ['https://www.poplypep.us', 'https://poplypep.us'],
+  credentials: true,
+  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization'],
+}));
+
+// Répondre aux préflights OPTIONS
+app.options('*', (req, res) => {
+  res.setHeader('Access-Control-Allow-Origin', 'https://www.poplypep.us');
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+  res.status(204).end();
+});
+
 app.use(express.json({ limit: '10mb' }));
 
-// Route de santé (pas besoin de DB)
 app.get('/api/health', (req, res) => res.json({ ok: true }));
 
-// Connexion DB AVANT les routes
 app.use(async (req, res, next) => {
   try {
     await connectDB();
@@ -30,7 +42,6 @@ app.use(async (req, res, next) => {
   }
 });
 
-// Routes
 app.use('/api/auth', authRoutes);
 app.use('/api/products', productRoutes);
 app.use('/api/categories', categoryRoutes);
@@ -39,7 +50,6 @@ app.use('/api/banners', bannerRoutes);
 app.use('/api/orders', orderRoutes);
 app.use('/api/settings', settingsRoutes);
 
-// En local uniquement
 if (process.env.NODE_ENV !== 'production') {
   const PORT = process.env.PORT || 5001;
   app.listen(PORT, () => console.log(`Server running on http://localhost:${PORT}`));
