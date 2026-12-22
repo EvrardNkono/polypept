@@ -2,9 +2,6 @@ import { useMemo, useState, useEffect } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useStore } from '../context/StoreContext';
 import ProductCard from './ProductCard';
-import DealCard from './DealCard';
-import NewCard from './NewCard';
-import FavoriteCard from './FavoriteCard';
 
 const TAGS = [
   { id: 'all', label: 'All' },
@@ -123,13 +120,8 @@ export default function Shop() {
     return list;
   }, [products, category, tag, search, sortBy, maxPrice, minPurity, minRating]);
 
-  const renderCard = (p) => {
-    const key = productId(p);
-    if ((p.tags || []).includes('deal')) return <DealCard key={key} product={p} />;
-    if ((p.tags || []).includes('new')) return <NewCard key={key} product={p} />;
-    if ((p.tags || []).includes('favorite')) return <FavoriteCard key={key} product={p} />;
-    return <ProductCard key={key} product={p} />;
-  };
+  // Toutes les cartes passent par ProductCard
+  const renderCard = (p) => <ProductCard key={productId(p)} product={p} />;
 
   const activeCategory = category !== 'All' ? category : null;
   const activeTag = tag !== 'all' ? TAGS.find((t) => t.id === tag)?.label : null;
@@ -365,7 +357,7 @@ export default function Shop() {
                 </button>
               </div>
             ) : view === 'grid' ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-6">
+              <div className="grid grid-cols-2 xl:grid-cols-3 gap-3 sm:gap-6">
                 {filtered.map(renderCard)}
               </div>
             ) : (
