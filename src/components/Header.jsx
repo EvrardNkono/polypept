@@ -304,35 +304,38 @@ export default function Header() {
         </div>
       </div>
 
-      {/* MOBILE MENU */}
+      {/* MOBILE MENU — uniquement les catégories */}
       {mobileMenuOpen && (
-        <div className="lg:hidden border-t border-brand-border bg-white px-4 py-4 space-y-3">
-          <div className="flex items-center rounded-full border border-brand-border bg-brand-ivory px-4 py-2">
-            <input
-              type="text"
-              placeholder="Search products..."
-              onKeyDown={handleMobileSearch}
-              className="flex-1 bg-transparent text-sm outline-none"
-            />
-          </div>
-          <Link to="/" className="block py-2 font-medium border-b border-brand-border" onClick={() => setMobileMenuOpen(false)}>
-            Home
-          </Link>
-          <Link to="/products" className="block py-2 font-medium border-b border-brand-border" onClick={() => setMobileMenuOpen(false)}>
-            Products
-          </Link>
-          <Link to="/categories" className="block py-2 font-medium border-b border-brand-border" onClick={() => setMobileMenuOpen(false)}>
-            Categories
-          </Link>
-          <Link to="/deals" className="block py-2 font-medium border-b border-brand-border" onClick={() => setMobileMenuOpen(false)}>
-            Top Deals
-          </Link>
-          <Link to="/about" className="block py-2 font-medium border-b border-brand-border" onClick={() => setMobileMenuOpen(false)}>
-            About Us
-          </Link>
-          <Link to="/contact" className="block py-2 font-medium" onClick={() => setMobileMenuOpen(false)}>
-            Contact Us
-          </Link>
+        <div className="lg:hidden fixed inset-0 z-50">
+          <div
+            className="absolute inset-0 bg-black/40"
+            onClick={() => setMobileMenuOpen(false)}
+          />
+          <aside className="absolute right-0 top-0 bottom-0 w-80 max-w-[85vw] bg-white p-6 overflow-y-auto shadow-2xl">
+            <div className="flex items-center justify-between mb-6">
+              <h3 className="text-lg font-bold text-brand-text">Categories</h3>
+              <button
+                onClick={() => setMobileMenuOpen(false)}
+                className="text-brand-muted text-xl"
+              >
+                ×
+              </button>
+            </div>
+
+            <ul className="space-y-2">
+              {categories.map((c) => (
+                <li key={c._id || c.id || c.name}>
+                  <Link
+                    to={`/products?category=${encodeURIComponent(c.name)}`}
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="block py-2 px-3 rounded-lg text-brand-text hover:bg-brand-ivory hover:text-brand-red transition"
+                  >
+                    {c.name}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </aside>
         </div>
       )}
     </header>

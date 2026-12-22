@@ -155,9 +155,10 @@ async function saveOne(coll, product) {
   );
 }
 
-async function collectAndSave(listPage, detailPage, coll) {
+async function collectAndSave(listPage, detailPage, coll, existingWithImage) {
   const seen = new Set();
   let saved = 0;
+  let skipped = 0;
   let lastCount = 0;
   let stableRounds = 0;
   let pageCount = 0;
@@ -170,6 +171,12 @@ async function collectAndSave(listPage, detailPage, coll) {
       if (!item.url || seen.has(item.url)) continue;
       if (!/\/shop\/[^/]+\//.test(item.url)) continue;
       seen.add(item.url);
+
+      // Sauter tous les produits qui ont déjà une image en base
+      if (existingWithImage.has(item.url)) {
+        skipped++;
+        continue;
+      }
 
       const priceNum = parsePrice(item.price_raw);
       const details = await fetchDetails(detailPage, item.url);
@@ -196,7 +203,7 @@ async function collectAndSave(listPage, detailPage, coll) {
       await sleep(1000 + Math.random() * 2000);
     }
 
-    console.log(`[+] ${seen.size} produits uniques accumulés`);
+    console.log(`[+] ${seen.size} produits uniques accumulés (${skipped} avec image sautés)`);
 
     const loadMore = listPage
       .locator(
@@ -238,7 +245,7 @@ async function collectAndSave(listPage, detailPage, coll) {
     await listPage.waitForTimeout(1000);
   }
 
-  return { saved, seen };
+  return { saved, skipped, seen };
 }
 
 async function ensureCategories(categoriesColl, products) {
@@ -290,8 +297,15 @@ async function main() {
       console.log('[=] Index url_1 déjà compatible');
     }
 
-    // ⚠️ On ne supprime plus les produits existants
-    // const del = await coll.deleteMany({ source: SOURCE });
+    // Charger les urls des produits qui ont déjà une image (non vide)
+    const existing = await coll
+      .find({ source: SOURCE, image: { $exists: true, $ne: '' } })
+      .project({ url: 1 })
+      .toArray();
+    const existingWithImage = new Set(existing.map((p) => p.url));
+    console.log(`[i] ${existingWithImage.size} produits avec image en base (seront sautés)`);
+
+    // Pas de deleteMany : on conserve les produits existants
 
     const browser = await chromium.connectOverCDP('http://127.0.0.1:9222');
     const context = browser.contexts()[0];
@@ -304,8 +318,8 @@ async function main() {
 
     const detailPage = await context.newPage();
 
-    const { saved, seen } = await collectAndSave(listPage, detailPage, coll);
-    console.log(`\n[✓] Terminé — ${saved} produits enregistrés (${seen.size} uniques)`);
+    const { saved, skipped, seen } = await collectAndSave(listPage, detailPage, coll, existingWithImage);
+    console.log(`\n[✓] Terminé — ${saved} produits traités, ${skipped} sautés (image existante), ${seen.size} uniques parcourus`);
 
     const scraperProducts = await coll.find({ source: SOURCE }).toArray();
     await ensureCategories(categoriesColl, scraperProducts);
