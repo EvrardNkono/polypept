@@ -75,7 +75,7 @@ export default function DealCard({ product }) {
   };
 
   return (
-    <article className="group w-full rounded-2xl bg-white border border-brand-border overflow-hidden hover:shadow-2xl transition-all duration-300 flex flex-col relative">
+    <article className="group shrink-0 snap-start w-72 rounded-2xl bg-white border border-brand-border overflow-hidden hover:shadow-2xl transition-all duration-300 flex flex-col relative">
       <div className="absolute top-0 right-0 w-40 h-40 bg-brand-red/10 rounded-bl-full pointer-events-none" />
 
       <div className="relative p-5 flex-1">

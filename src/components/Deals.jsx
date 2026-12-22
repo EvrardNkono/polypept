@@ -108,7 +108,7 @@ export default function Deals() {
             No deals in this category at the moment.
           </p>
         ) : (
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
             {filtered.map((p) => (
               <DealCard key={productId(p)} product={p} />
             ))}
