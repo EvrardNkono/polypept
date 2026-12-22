@@ -1,6 +1,6 @@
 import { createContext, useContext, useState, useCallback, useEffect } from 'react';
 import { products } from '../data/products';
-import logo from '../assets/logo.webp';
+import logo from '../assets/logo.png';
 
 const NotificationContext = createContext();
 
