@@ -48,7 +48,7 @@ export default function DealCard({ product }) {
         >
           <div className="w-24 h-24 rounded-full bg-brand-red/15 blur-xl" />
           <span className="relative text-xs font-mono uppercase tracking-widest text-brand-muted">
-            Poly Pept
+            Poply Pep
           </span>
         </Link>
 

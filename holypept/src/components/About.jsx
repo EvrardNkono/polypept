@@ -11,10 +11,10 @@ export default function About() {
             <span className="text-brand-text font-semibold">About Us</span>
           </nav>
           <h1 className="text-4xl md:text-5xl font-extrabold text-brand-text tracking-tight">
-            The Poly Pept Standard
+            The Poply Pep Standard
           </h1>
           <p className="mt-4 text-brand-muted max-w-2xl leading-relaxed">
-            Founded on the belief that research-grade compounds deserve the same rigor as luxury goods, Poly Pept bridges laboratory precision and uncompromising refinement.
+            Founded on the belief that research-grade compounds deserve the same rigor as luxury goods, Poply Pep bridges laboratory precision and uncompromising refinement.
           </p>
         </div>
       </section>
@@ -34,7 +34,7 @@ export default function About() {
             Every vial that leaves our facility is the result of a disciplined chain: synthesis under sterile conditions, independent verification by HPLC and mass spectrometry, then cold-chain delivery in tamper-evident packaging.
           </p>
           <p className="mt-4 text-brand-muted leading-relaxed">
-            We do not compromise on purity, documentation, or discretion. That is the Poly Pept standard.
+            We do not compromise on purity, documentation, or discretion. That is the poply Pep standard.
           </p>
         </div>
         <div className="grid grid-cols-2 gap-4">

@@ -21,7 +21,7 @@ export default function Hero() {
             <div className="flex items-center gap-3 mb-6">
               <span className="h-px w-10 bg-brand-gold" />
               <span className="text-[11px] font-semibold uppercase tracking-[0.28em] text-brand-muted">
-                Poly Pept • Research Grade
+                Pply Pep • Research Grade
               </span>
             </div>
 
@@ -35,7 +35,7 @@ export default function Hero() {
             </h1>
 
             <p className="mt-6 text-base sm:text-lg text-brand-muted max-w-xl leading-relaxed">
-              Engineered in certified laboratories, Poly Pept delivers ultra-pure
+              Engineered in certified laboratories, Poply Pep delivers ultra-pure
               compounds with third-party verified potency — where clinical rigor
               meets uncompromising refinement.
             </p>
