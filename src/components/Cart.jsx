@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { useStore } from '../context/StoreContext';
 
 export default function Cart() {
-  const { products } = useStore();
+  const { products, whatsappNumber } = useStore();
   const [items, setItems] = useState([]);
 
   useEffect(() => {
@@ -38,6 +38,28 @@ export default function Cart() {
   const subtotal = items.reduce((sum, i) => sum + Number(i.price) * i.qty, 0);
   const shipping = subtotal > 400 ? 0 : 15;
   const total = subtotal + shipping;
+
+  const orderOnWhatsapp = () => {
+    const rawNumber = (whatsappNumber || '').replace(/\D/g, '');
+    if (!rawNumber) {
+      alert('WhatsApp number is not configured.');
+      return;
+    }
+
+    const lines = items.map(
+      (i) => `- ${i.name} × ${i.qty} = €${Number(i.price) * i.qty}`
+    );
+    const message =
+      `Hello PolyPEPT, I would like to place an order:\n\n` +
+      `${lines.join('\n')}\n\n` +
+      `Subtotal: €${subtotal}\n` +
+      `Shipping: ${shipping === 0 ? 'Free' : `€${shipping}`}\n` +
+      `Total: €${total}\n\n` +
+      `Name: \nAddress: \n`;
+
+    const url = `https://wa.me/${rawNumber}?text=${encodeURIComponent(message)}`;
+    window.open(url, '_blank');
+  };
 
   return (
     <div className="bg-brand-ivory min-h-screen">
@@ -149,12 +171,14 @@ export default function Cart() {
                     <span className="font-extrabold text-brand-text text-lg">€{total}</span>
                   </div>
                 </div>
-                <Link
-                  to="/checkout"
-                  className="mt-6 block text-center w-full py-3.5 rounded-full bg-brand-text text-white font-semibold text-sm hover:bg-brand-red transition"
+
+                <button
+                  onClick={orderOnWhatsapp}
+                  className="mt-6 w-full py-3.5 rounded-full bg-green-600 text-white font-semibold text-sm hover:bg-green-700 transition"
                 >
-                  Proceed to checkout
-                </Link>
+                  Order on WhatsApp
+                </button>
+
                 <Link
                   to="/products"
                   className="mt-3 block text-center text-xs text-brand-muted hover:text-brand-text transition"

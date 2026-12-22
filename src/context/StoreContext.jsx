@@ -8,17 +8,19 @@ export function StoreProvider({ children }) {
   const [categories, setCategories] = useState([]);
   const [partners, setPartners] = useState([]);
   const [banners, setBanners] = useState({ desktop: [], mobile: [] });
+  const [whatsappNumber, setWhatsappNumber] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
   useEffect(() => {
     const load = async () => {
       try {
-        const [p, c, pt, b] = await Promise.all([
+        const [p, c, pt, b, w] = await Promise.all([
           api.getProducts(),
           api.getCategories(),
           api.getPartners(),
           api.getBanners(),
+          api.getWhatsapp().catch(() => ({ number: '' })),
         ]);
         setProducts(p);
         setCategories(c);
@@ -27,6 +29,7 @@ export function StoreProvider({ children }) {
           desktop: Array.isArray(b?.desktop) ? b.desktop : b?.desktop ? [b.desktop] : [],
           mobile: Array.isArray(b?.mobile) ? b.mobile : b?.mobile ? [b.mobile] : [],
         });
+        setWhatsappNumber(w?.number || '');
       } catch (err) {
         console.error('Store load error:', err);
         setError(err.message);
@@ -96,10 +99,17 @@ export function StoreProvider({ children }) {
     });
   };
 
+  const updateWhatsapp = async (number) => {
+    const updated = await api.updateWhatsapp(number);
+    setWhatsappNumber(updated?.number || '');
+    return updated;
+  };
+
   return (
     <StoreContext.Provider
       value={{
         products, categories, partners, banners, loading, error,
+        whatsappNumber, updateWhatsapp,
         addProduct, updateProduct, deleteProduct, likeProduct,
         addCategory, updateCategory, deleteCategory,
         addPartner, deletePartner,

@@ -82,7 +82,15 @@ export default function AdminDashboard() {
 }
 
 function Overview() {
-  const { products, categories, partners } = useStore();
+  const { products, categories, partners, whatsappNumber, updateWhatsapp } = useStore();
+  const [number, setNumber] = useState(whatsappNumber || '');
+  const [saving, setSaving] = useState(false);
+  const [savedMsg, setSavedMsg] = useState(null);
+
+  useEffect(() => {
+    setNumber(whatsappNumber || '');
+  }, [whatsappNumber]);
+
   const totalLikes = products.reduce((s, p) => s + (p.likes || 0), 0);
   const deals = products.filter((p) => (p.tags || []).includes('deal')).length;
 
@@ -94,6 +102,19 @@ function Overview() {
     { label: 'Active Deals', value: deals },
   ];
 
+  const saveWhatsapp = async () => {
+    setSaving(true);
+    setSavedMsg(null);
+    try {
+      await updateWhatsapp(number);
+      setSavedMsg('WhatsApp number saved');
+    } catch (err) {
+      setSavedMsg(`Error: ${err.message}`);
+    } finally {
+      setSaving(false);
+    }
+  };
+
   return (
     <div>
       <h1 className="text-3xl font-extrabold text-brand-text mb-6">Overview</h1>
@@ -104,6 +125,30 @@ function Overview() {
             <p className="text-3xl font-extrabold text-brand-text mt-1">{s.value}</p>
           </div>
         ))}
+      </div>
+
+      {/* WhatsApp number */}
+      <div className="mt-8 rounded-2xl border border-brand-border bg-white p-6 max-w-md">
+        <h3 className="text-sm font-semibold uppercase tracking-widest text-brand-muted mb-4">
+          WhatsApp Order Number
+        </h3>
+        <Input
+          label="Number (international format, e.g. 33612345678)"
+          value={number}
+          onChange={setNumber}
+        />
+        <button
+          onClick={saveWhatsapp}
+          disabled={saving}
+          className="mt-4 px-6 py-2.5 rounded-full bg-brand-text text-white text-sm font-semibold disabled:opacity-60"
+        >
+          {saving ? 'Saving…' : 'Save number'}
+        </button>
+        {savedMsg && (
+          <p className={`mt-3 text-sm ${savedMsg.startsWith('Error') ? 'text-brand-red' : 'text-brand-green'}`}>
+            {savedMsg}
+          </p>
+        )}
       </div>
     </div>
   );

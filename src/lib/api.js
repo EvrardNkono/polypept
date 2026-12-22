@@ -41,6 +41,10 @@ export const api = {
   getBanners: () => request('/banners'),
   updateBanners: (data) => request('/banners', { method: 'PUT', body: JSON.stringify(data) }),
 
+  getWhatsapp: () => request('/settings/whatsapp'),
+  updateWhatsapp: (number) =>
+    request('/settings/whatsapp', { method: 'PUT', body: JSON.stringify({ number }) }),
+
   login: (email, password) =>
     request('/auth/login', { method: 'POST', body: JSON.stringify({ email, password }) }),
   register: (data) =>
