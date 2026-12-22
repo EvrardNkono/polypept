@@ -21,6 +21,7 @@ import Account from './components/Account';
 import Cart from './components/Cart';
 import Checkout from './components/Checkout';
 import AdminDashboard from './components/AdminDashboard';
+import WhatsAppPopup from './components/WhatsAppPopup';
 
 function AppShell() {
   const location = useLocation();
@@ -73,6 +74,9 @@ function App() {
             {/* Tout le reste du site */}
             <Route path="/*" element={<AppShell />} />
           </Routes>
+
+          {/* Popup WhatsApp global (toutes les pages) */}
+          <WhatsAppPopup />
         </Router>
       </StoreProvider>
     </NotificationProvider>
