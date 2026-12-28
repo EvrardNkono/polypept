@@ -38,6 +38,12 @@ function randomTags() {
   return shuffled.slice(0, count);
 }
 
+// Retire le suffixe de taille WordPress : -300x200, -300x300, etc.
+function stripImageSize(url) {
+  if (!url) return url;
+  return url.replace(/-\d+x\d+(?=\.\w+$)/, '');
+}
+
 async function extractCards(page) {
   return page.evaluate(() => {
     const cards = document.querySelectorAll('li.product, .product, .products .product-item');
@@ -74,12 +80,14 @@ async function extractCards(page) {
           }
         }
 
+        const rawImage = imgEl ? imgEl.src || imgEl.dataset.src : null;
+
         return {
           category,
           name,
           url,
           price_raw: priceEl ? priceEl.innerText.trim() : null,
-          image: imgEl ? imgEl.src || imgEl.dataset.src : null,
+          image: rawImage,
         };
       })
       .filter((item) => item.name && item.url);
@@ -129,6 +137,9 @@ async function saveOne(coll, product) {
   update.source = SOURCE;
   if (!update.shortDesc) update.shortDesc = DEFAULT_SHORT_DESC;
 
+  // On retire le suffixe de taille pour toutes les images
+  if (update.image) update.image = stripImageSize(update.image);
+
   const defaults = {
     oldPrice: null,
     discount: null,
@@ -155,7 +166,7 @@ async function saveOne(coll, product) {
   );
 }
 
-async function collectAndSave(listPage, detailPage, coll, existingWithImage) {
+async function collectAndSave(listPage, detailPage, coll, existingUrls) {
   const seen = new Set();
   let saved = 0;
   let skipped = 0;
@@ -172,8 +183,8 @@ async function collectAndSave(listPage, detailPage, coll, existingWithImage) {
       if (!/\/shop\/[^/]+\//.test(item.url)) continue;
       seen.add(item.url);
 
-      // Sauter tous les produits qui ont déjà une image en base
-      if (existingWithImage.has(item.url)) {
+      // ✅ Sauter les produits déjà complets en base (description_ok: true)
+      if (existingUrls.has(item.url)) {
         skipped++;
         continue;
       }
@@ -203,7 +214,7 @@ async function collectAndSave(listPage, detailPage, coll, existingWithImage) {
       await sleep(1000 + Math.random() * 2000);
     }
 
-    console.log(`[+] ${seen.size} produits uniques accumulés (${skipped} avec image sautés)`);
+    console.log(`[+] ${seen.size} produits uniques accumulés (${skipped} déjà complets sautés)`);
 
     const loadMore = listPage
       .locator(
@@ -262,8 +273,8 @@ async function ensureCategories(categoriesColl, products) {
 
 async function main() {
   const client = new MongoClient(MONGO_URI, {
-    serverSelectionTimeoutMS: 15000,
-    socketTimeoutMS: 45000,
+    serverSelectionTimeoutMS: 30000,
+    socketTimeoutMS: 60000,
   });
 
   try {
@@ -297,15 +308,15 @@ async function main() {
       console.log('[=] Index url_1 déjà compatible');
     }
 
-    // Charger les urls des produits qui ont déjà une image (non vide)
+    // ✅ Charger les URLs des produits déjà complets (description_ok: true)
     const existing = await coll
-      .find({ source: SOURCE, image: { $exists: true, $ne: '' } })
+      .find({ source: SOURCE, description_ok: true })
       .project({ url: 1 })
       .toArray();
-    const existingWithImage = new Set(existing.map((p) => p.url));
-    console.log(`[i] ${existingWithImage.size} produits avec image en base (seront sautés)`);
+    const existingUrls = new Set(existing.map((p) => p.url));
+    console.log(`[i] ${existingUrls.size} produits déjà complets en base (seront sautés)`);
 
-    // Pas de deleteMany : on conserve les produits existants
+    // ❌ Pas de deleteMany : on conserve les produits existants
 
     const browser = await chromium.connectOverCDP('http://127.0.0.1:9222');
     const context = browser.contexts()[0];
@@ -318,8 +329,8 @@ async function main() {
 
     const detailPage = await context.newPage();
 
-    const { saved, skipped, seen } = await collectAndSave(listPage, detailPage, coll, existingWithImage);
-    console.log(`\n[✓] Terminé — ${saved} produits traités, ${skipped} sautés (image existante), ${seen.size} uniques parcourus`);
+    const { saved, skipped, seen } = await collectAndSave(listPage, detailPage, coll, existingUrls);
+    console.log(`\n[✓] Terminé — ${saved} produits traités, ${skipped} sautés, ${seen.size} uniques parcourus`);
 
     const scraperProducts = await coll.find({ source: SOURCE }).toArray();
     await ensureCategories(categoriesColl, scraperProducts);

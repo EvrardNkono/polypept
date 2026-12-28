@@ -15,6 +15,7 @@ export default function Header() {
   const [activeMenu, setActiveMenu] = useState(null);
   const [cartCount, setCartCount] = useState(0);
   const [wishlistCount, setWishlistCount] = useState(0);
+  const [visible, setVisible] = useState(true);
 
   const closeTimer = useRef(null);
   const navigate = useNavigate();
@@ -68,8 +69,38 @@ export default function Header() {
     };
   }, []);
 
+  // Masquer le header au scroll vers le bas, réafficher vers le haut
+  useEffect(() => {
+    let lastY = window.scrollY;
+
+    const onScroll = () => {
+      const currentY = window.scrollY;
+      const delta = currentY - lastY;
+
+      // Si on scroll vers le bas (delta > 8), on masque
+      if (delta > 8 && currentY > 80) {
+        setVisible(false);
+      }
+      // Si on scroll vers le haut (delta < -8), on affiche
+      else if (delta < -8) {
+        setVisible(true);
+      }
+      // En haut de page, toujours visible
+      if (currentY < 10) setVisible(true);
+
+      lastY = currentY;
+    };
+
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
   return (
-    <header className="sticky top-0 z-50 bg-white shadow-sm">
+    <header
+      className={`sticky top-0 z-50 bg-white shadow-sm transition-transform duration-300 ${
+        visible ? 'translate-y-0' : '-translate-y-full'
+      }`}
+    >
       {/* 1. TOP ANNOUNCEMENT BAR */}
       <div className="border-b border-brand-border bg-brand-ivory text-xs">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-9 flex items-center justify-between">
