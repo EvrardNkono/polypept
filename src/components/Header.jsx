@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { Link, useNavigate } from 'react-router-dom';
 import logo from '../assets/logo.png';
 import CategoryMegaMenu from './CategoryMegaMenu';
@@ -38,13 +39,6 @@ export default function Header() {
     navigate(`/products?${params.toString()}`);
   };
 
-  const handleMobileSearch = (e) => {
-    if (e.key === 'Enter') {
-      navigate(`/products?search=${encodeURIComponent(e.target.value)}`);
-      setMobileMenuOpen(false);
-    }
-  };
-
   const readCounts = () => {
     try {
       const cart = JSON.parse(localStorage.getItem('hp_cart') || '[]');
@@ -68,6 +62,16 @@ export default function Header() {
       window.removeEventListener('storage', readCounts);
     };
   }, []);
+
+  // Bloquer le défilement de la page quand le menu mobile est ouvert
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = previous;
+    };
+  }, [mobileMenuOpen]);
 
   // Masquer le header au scroll vers le bas, réafficher vers le haut
   useEffect(() => {
@@ -199,6 +203,7 @@ export default function Header() {
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
               className="lg:hidden ml-1 flex items-center"
               aria-label="Menu"
+              aria-expanded={mobileMenuOpen}
             >
               <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" />
@@ -332,42 +337,44 @@ export default function Header() {
             </nav>
           </div>
         </div>
-
-        {/* MOBILE MENU — uniquement les catégories */}
-        {mobileMenuOpen && (
-          <div className="lg:hidden fixed inset-0 z-50">
-            <div
-              className="absolute inset-0 bg-black/40"
-              onClick={() => setMobileMenuOpen(false)}
-            />
-            <aside className="absolute right-0 top-0 bottom-0 w-80 max-w-[85vw] bg-white p-6 overflow-y-auto shadow-2xl">
-              <div className="flex items-center justify-between mb-6">
-                <h3 className="text-lg font-bold text-brand-text">Categories</h3>
-                <button
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="text-brand-muted text-xl"
-                >
-                  ×
-                </button>
-              </div>
-
-              <ul className="space-y-2">
-                {categories.map((c) => (
-                  <li key={c._id || c.id || c.name}>
-                    <Link
-                      to={`/products?category=${encodeURIComponent(c.name)}`}
-                      onClick={() => setMobileMenuOpen(false)}
-                      className="block py-2 px-3 rounded-lg text-brand-text hover:bg-brand-ivory hover:text-brand-red transition"
-                    >
-                      {c.name}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </aside>
-          </div>
-        )}
       </header>
+
+      {/* MOBILE MENU : affiché directement dans <body> grâce au portail */}
+      {mobileMenuOpen && createPortal(
+        <div className="lg:hidden fixed inset-0 z-60">
+          <div
+            className="absolute inset-0 bg-black/40"
+            onClick={() => setMobileMenuOpen(false)}
+          />
+          <aside className="absolute right-0 top-0 bottom-0 w-80 max-w-[85vw] bg-white p-6 overflow-y-auto overscroll-contain shadow-2xl">
+            <div className="flex items-center justify-between mb-6">
+              <h3 className="text-lg font-bold text-brand-text">Categories</h3>
+              <button
+                onClick={() => setMobileMenuOpen(false)}
+                className="text-brand-muted text-2xl p-1"
+                aria-label="Close menu"
+              >
+                ×
+              </button>
+            </div>
+
+            <ul className="space-y-2">
+              {categories.map((c) => (
+                <li key={c._id || c.id || c.name}>
+                  <Link
+                    to={`/products?category=${encodeURIComponent(c.name)}`}
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="block py-2 px-3 rounded-lg text-brand-text hover:bg-brand-ivory hover:text-brand-red transition"
+                  >
+                    {c.name}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </aside>
+        </div>,
+        document.body
+      )}
 
       {/* Spacer pour compenser le header fixe */}
       <div className="h-140px" />
