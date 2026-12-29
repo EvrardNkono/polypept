@@ -53,7 +53,7 @@ export default function Header() {
             <span className="underline decoration-brand-red decoration-2 underline-offset-2 font-semibold">
               FREE SHIPPING
             </span>{' '}
-            ON ORDERS OVER €400! 🔥🔥🔥
+            ON ORDERS OVER $1000! 🔥🔥🔥
           </p>
           <div className="hidden md:flex items-center gap-4 text-brand-muted">
             <Link to="/about" className="hover:text-brand-red transition">About Us</Link>
