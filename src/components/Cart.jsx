@@ -45,8 +45,7 @@ export default function Cart() {
   const removeItem = (id) => persist(items.filter((i) => i.id !== id));
 
   const subtotal = items.reduce((sum, i) => sum + Number(i.price) * i.qty, 0);
-  const shipping = subtotal > 400 ? 0 : 15;
-  const total = subtotal + shipping;
+  const total = subtotal; // hors frais de livraison
 
   const updateField = (field, value) => setForm((f) => ({ ...f, [field]: value }));
 
@@ -78,8 +77,8 @@ export default function Cart() {
       `Hello PolyPEPT, I would like to place an order:\n\n` +
       `${lines.join('\n')}\n\n` +
       `Subtotal: ${money(subtotal)}\n` +
-      `Shipping: ${shipping === 0 ? 'Free' : money(shipping)}\n` +
-      `Total: ${money(total)}\n\n` +
+      `Shipping: to be arranged based on destination\n` +
+      `Total (excluding shipping): ${money(total)}\n\n` +
       `Name: ${form.name}\n` +
       `Email: ${form.email}\n` +
       `Phone: ${form.phone}\n` +
@@ -109,7 +108,6 @@ export default function Cart() {
           address: form.address.trim(),
           items,
           subtotal,
-          shipping,
           total,
         }),
       });
@@ -232,17 +230,15 @@ export default function Cart() {
                   <span className="text-brand-muted">Subtotal</span>
                   <span className="font-semibold">{money(subtotal)}</span>
                 </div>
-                <div className="flex justify-between gap-4">
-                  <span className="text-brand-muted">Shipping</span>
-                  <span className="font-semibold text-brand-green">
-                    {shipping === 0 ? 'Free' : money(shipping)}
-                  </span>
-                </div>
                 <div className="pt-3 border-t border-brand-border flex justify-between gap-4">
-                  <span className="font-bold">Total</span>
+                  <span className="font-bold">Total (excl. shipping)</span>
                   <span className="font-extrabold text-xl">{money(total)}</span>
                 </div>
               </div>
+
+              <p className="mt-4 rounded-xl bg-brand-ivory border border-brand-border p-3 text-xs text-brand-muted">
+                Shipping fees will be arranged with you based on your destination.
+              </p>
 
               <button
                 onClick={() => setShowForm(true)}
