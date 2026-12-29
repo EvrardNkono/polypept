@@ -68,6 +68,33 @@ export default function Cart() {
     setMessage(null);
   };
 
+  const openWhatsApp = () => {
+    const rawNumber = (whatsappNumber || '').replace(/\D/g, '');
+    if (!rawNumber) {
+      alert('WhatsApp number is not configured.');
+      return;
+    }
+
+    const lines = items.map(
+      (i) => `- ${i.name} × ${i.qty} = $${Number(i.price) * i.qty}`
+    );
+    const msg =
+      `Hello PolyPEPT, I would like to place an order:\n\n` +
+      `${lines.join('\n')}\n\n` +
+      `Subtotal: $${subtotal}\n` +
+      `Shipping: ${shipping === 0 ? 'Free' : `$${shipping}`}\n` +
+      `Total: $${total}\n\n` +
+      `Name: ${form.name}\n` +
+      `Email: ${form.email}\n` +
+      `Phone: ${form.phone}\n` +
+      `Address: ${form.address}\n`;
+
+    window.open(
+      `https://wa.me/${rawNumber}?text=${encodeURIComponent(msg)}`,
+      '_blank'
+    );
+  };
+
   const sendReceiptEmail = async () => {
     const error = validate();
     if (error) {
@@ -99,27 +126,8 @@ export default function Cart() {
         throw new Error(errData.message || 'Error sending receipt');
       }
 
-      // If WhatsApp is configured, also open the prefilled message
-      const rawNumber = (whatsappNumber || '').replace(/\D/g, '');
-      if (rawNumber) {
-        const lines = items.map(
-          (i) => `- ${i.name} × ${i.qty} = $${Number(i.price) * i.qty}`
-        );
-        const msg =
-          `Hello PolyPEPT, I would like to place an order:\n\n` +
-          `${lines.join('\n')}\n\n` +
-          `Subtotal: $${subtotal}\n` +
-          `Shipping: ${shipping === 0 ? 'Free' : `$${shipping}`}\n` +
-          `Total: $${total}\n\n` +
-          `Name: ${form.name}\n` +
-          `Email: ${form.email}\n` +
-          `Phone: ${form.phone}\n` +
-          `Address: ${form.address}\n`;
-        window.open(
-          `https://wa.me/${rawNumber}?text=${encodeURIComponent(msg)}`,
-          '_blank'
-        );
-      }
+      // Ouvrir WhatsApp avec le message pré-rempli si configuré
+      openWhatsApp();
 
       setMessage({
         type: 'success',
