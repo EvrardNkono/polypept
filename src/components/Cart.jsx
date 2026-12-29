@@ -103,18 +103,18 @@ export default function Cart() {
       const rawNumber = (whatsappNumber || '').replace(/\D/g, '');
       if (rawNumber) {
         const lines = items.map(
-          (i) => `- ${i.name} × ${i.qty} = €${Number(i.price) * i.qty}`
+          (i) => `- ${i.name} × ${i.qty} = $${Number(i.price) * i.qty}`
         );
         const msg =
-          `Hello PolyPEPT, I would like to place an order:\n\n` +
+          `Bonjour PolyPEPT, je souhaite passer une commande :\n\n` +
           `${lines.join('\n')}\n\n` +
-          `Subtotal: €${subtotal}\n` +
-          `Shipping: ${shipping === 0 ? 'Free' : `€${shipping}`}\n` +
-          `Total: €${total}\n\n` +
-          `Name: ${form.name}\n` +
-          `Email: ${form.email}\n` +
-          `Phone: ${form.phone}\n` +
-          `Address: ${form.address}\n`;
+          `Sous-total : $${subtotal}\n` +
+          `Livraison : ${shipping === 0 ? 'Gratuite' : `$${shipping}`}\n` +
+          `Total : $${total}\n\n` +
+          `Nom : ${form.name}\n` +
+          `Email : ${form.email}\n` +
+          `Téléphone : ${form.phone}\n` +
+          `Adresse : ${form.address}\n`;
         window.open(
           `https://wa.me/${rawNumber}?text=${encodeURIComponent(msg)}`,
           '_blank'
@@ -137,12 +137,12 @@ export default function Cart() {
       <section className="bg-white border-b border-brand-border">
         <div className="max-w-7xl mx-auto px-6 py-16">
           <nav className="text-xs uppercase tracking-widest text-brand-muted flex items-center gap-2 mb-4">
-            <Link to="/" className="hover:text-brand-text transition">Home</Link>
+            <Link to="/" className="hover:text-brand-text transition">Accueil</Link>
             <span>/</span>
-            <span className="text-brand-text font-semibold">Cart</span>
+            <span className="text-brand-text font-semibold">Panier</span>
           </nav>
           <h1 className="text-4xl md:text-5xl font-extrabold text-brand-text tracking-tight">
-            Shopping Cart
+            Panier
           </h1>
         </div>
       </section>
@@ -150,12 +150,12 @@ export default function Cart() {
       <section className="max-w-7xl mx-auto px-6 py-16">
         {items.length === 0 ? (
           <div className="text-center py-24">
-            <p className="text-brand-muted mb-6">Your cart is currently empty.</p>
+            <p className="text-brand-muted mb-6">Votre panier est vide.</p>
             <Link
               to="/products"
               className="inline-block px-8 py-4 rounded-full bg-brand-text text-white font-semibold hover:bg-brand-red transition shadow-lg"
             >
-              Continue shopping
+              Continuer les achats
             </Link>
           </div>
         ) : (
@@ -189,7 +189,7 @@ export default function Cart() {
                         {item.name}
                       </Link>
                       <p className="text-xs text-brand-muted mt-1">
-                        Purity {product?.purity || item.purity}
+                        Pureté {product?.purity || item.purity}
                       </p>
                     </div>
                     <div className="flex items-center border border-brand-border rounded-full">
@@ -208,7 +208,7 @@ export default function Cart() {
                       </button>
                     </div>
                     <p className="w-20 text-right text-base font-extrabold text-brand-text">
-                      €{Number(item.price) * item.qty}
+                      ${Number(item.price) * item.qty}
                     </p>
                     <button
                       onClick={() => removeItem(id)}
@@ -224,22 +224,22 @@ export default function Cart() {
             <aside className="lg:col-span-4">
               <div className="bg-white rounded-2xl border border-brand-border p-6 sticky top-28">
                 <h3 className="text-sm font-semibold uppercase tracking-widest text-brand-muted mb-4">
-                  Order Summary
+                  Récapitulatif de commande
                 </h3>
                 <div className="space-y-3 text-sm">
                   <div className="flex justify-between">
-                    <span className="text-brand-muted">Subtotal</span>
-                    <span className="font-semibold text-brand-text">€{subtotal}</span>
+                    <span className="text-brand-muted">Sous-total</span>
+                    <span className="font-semibold text-brand-text">${subtotal}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-brand-muted">Shipping</span>
+                    <span className="text-brand-muted">Livraison</span>
                     <span className="font-semibold text-brand-green">
-                      {shipping === 0 ? 'Free' : `€${shipping}`}
+                      {shipping === 0 ? 'Gratuite' : `$${shipping}`}
                     </span>
                   </div>
                   <div className="pt-3 border-t border-brand-border flex justify-between">
                     <span className="font-bold text-brand-text">Total</span>
-                    <span className="font-extrabold text-brand-text text-lg">€{total}</span>
+                    <span className="font-extrabold text-brand-text text-lg">${total}</span>
                   </div>
                 </div>
 
@@ -254,7 +254,7 @@ export default function Cart() {
                   to="/products"
                   className="mt-3 block text-center text-xs text-brand-muted hover:text-brand-text transition"
                 >
-                  Continue shopping
+                  Continuer les achats
                 </Link>
               </div>
             </aside>
