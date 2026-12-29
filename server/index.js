@@ -9,7 +9,6 @@ import partnerRoutes from './routes/partners.js';
 import bannerRoutes from './routes/banners.js';
 import orderRoutes from './routes/orders.js';
 import settingsRoutes from './routes/settings.js';
-import receiptRoutes from './routes/receipts.js';
 
 dotenv.config();
 
@@ -39,7 +38,6 @@ app.use('/api/partners', partnerRoutes);
 app.use('/api/banners', bannerRoutes);
 app.use('/api/orders', orderRoutes);
 app.use('/api/settings', settingsRoutes);
-app.use('/api/receipts', receiptRoutes);
 
 // En local uniquement
 if (process.env.NODE_ENV !== 'production') {
