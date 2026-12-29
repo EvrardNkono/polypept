@@ -15,7 +15,7 @@ export default function CategoryMegaMenu({ open, onClose }) {
 
   return (
     <div
-      className="absolute left-0 top-full mt-2 w-[680px] bg-white border border-brand-border rounded-2xl shadow-2xl overflow-hidden z-50"
+      className="absolute left-0 top-full mt-2 w-680px bg-white border border-brand-border rounded-2xl shadow-2xl overflow-hidden z-50"
       onMouseLeave={onClose}
     >
       {/* Bandeau supérieur */}

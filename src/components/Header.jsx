@@ -232,7 +232,7 @@ export default function Header() {
               />
             </div>
 
-            <nav className="flex items-center gap-1 text-sm font-medium overflow-x-auto">
+            <nav className="flex items-center gap-1 text-sm font-medium">
               <Link to="/" className="px-4 py-3.5 hover:bg-black/10 transition whitespace-nowrap">
                 Home
               </Link>
@@ -370,7 +370,7 @@ export default function Header() {
       </header>
 
       {/* Spacer pour compenser le header fixe */}
-      <div className="h-[140px]" />
+      <div className="h-140px" />
     </>
   );
 }
