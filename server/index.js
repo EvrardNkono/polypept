@@ -1,6 +1,6 @@
+import 'dotenv/config'; // doit rester en première ligne
 import express from 'express';
 import cors from 'cors';
-import dotenv from 'dotenv';
 import { connectDB } from './config/db.js';
 import authRoutes from './routes/auth.js';
 import productRoutes from './routes/products.js';
@@ -10,8 +10,6 @@ import bannerRoutes from './routes/banners.js';
 import orderRoutes from './routes/orders.js';
 import settingsRoutes from './routes/settings.js';
 import receiptRoutes from './routes/receipts.js';
-
-dotenv.config();
 
 const app = express();
 
