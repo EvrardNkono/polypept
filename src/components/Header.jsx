@@ -232,7 +232,7 @@ export default function Header() {
               />
             </div>
 
-            <nav className="flex items-center gap-1 text-sm font-medium">
+            <nav className="flex items-center gap-1 text-sm font-medium overflow-x-auto lg:overflow-visible">
               <Link to="/" className="px-4 py-3.5 hover:bg-black/10 transition whitespace-nowrap">
                 Home
               </Link>
