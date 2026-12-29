@@ -55,10 +55,10 @@ export default function Cart() {
   };
 
   const validate = () => {
-    if (!form.name.trim()) return 'Le nom est requis';
-    if (!form.email.trim() || !/^\S+@\S+\.\S+$/.test(form.email)) return 'Email invalide';
-    if (!form.phone.trim()) return 'Le téléphone est requis';
-    if (!form.address.trim()) return 'L’adresse est requise';
+    if (!form.name.trim()) return 'Name is required';
+    if (!form.email.trim() || !/^\S+@\S+\.\S+$/.test(form.email)) return 'Invalid email';
+    if (!form.phone.trim()) return 'Phone is required';
+    if (!form.address.trim()) return 'Address is required';
     return null;
   };
 
@@ -96,25 +96,25 @@ export default function Cart() {
 
       if (!res.ok) {
         const errData = await res.json().catch(() => ({}));
-        throw new Error(errData.message || 'Erreur lors de l’envoi du reçu');
+        throw new Error(errData.message || 'Error sending receipt');
       }
 
-      // Si WhatsApp est configuré, on ouvre aussi le message pré-rempli
+      // If WhatsApp is configured, also open the prefilled message
       const rawNumber = (whatsappNumber || '').replace(/\D/g, '');
       if (rawNumber) {
         const lines = items.map(
           (i) => `- ${i.name} × ${i.qty} = $${Number(i.price) * i.qty}`
         );
         const msg =
-          `Bonjour PolyPEPT, je souhaite passer une commande :\n\n` +
+          `Hello PolyPEPT, I would like to place an order:\n\n` +
           `${lines.join('\n')}\n\n` +
-          `Sous-total : $${subtotal}\n` +
-          `Livraison : ${shipping === 0 ? 'Gratuite' : `$${shipping}`}\n` +
-          `Total : $${total}\n\n` +
-          `Nom : ${form.name}\n` +
-          `Email : ${form.email}\n` +
-          `Téléphone : ${form.phone}\n` +
-          `Adresse : ${form.address}\n`;
+          `Subtotal: $${subtotal}\n` +
+          `Shipping: ${shipping === 0 ? 'Free' : `$${shipping}`}\n` +
+          `Total: $${total}\n\n` +
+          `Name: ${form.name}\n` +
+          `Email: ${form.email}\n` +
+          `Phone: ${form.phone}\n` +
+          `Address: ${form.address}\n`;
         window.open(
           `https://wa.me/${rawNumber}?text=${encodeURIComponent(msg)}`,
           '_blank'
@@ -123,7 +123,7 @@ export default function Cart() {
 
       setMessage({
         type: 'success',
-        text: 'Commande envoyée ! Le reçu a été envoyé par email.',
+        text: 'Order sent! The receipt has been emailed to you.',
       });
     } catch (err) {
       setMessage({ type: 'error', text: err.message });
@@ -137,12 +137,12 @@ export default function Cart() {
       <section className="bg-white border-b border-brand-border">
         <div className="max-w-7xl mx-auto px-6 py-16">
           <nav className="text-xs uppercase tracking-widest text-brand-muted flex items-center gap-2 mb-4">
-            <Link to="/" className="hover:text-brand-text transition">Accueil</Link>
+            <Link to="/" className="hover:text-brand-text transition">Home</Link>
             <span>/</span>
-            <span className="text-brand-text font-semibold">Panier</span>
+            <span className="text-brand-text font-semibold">Cart</span>
           </nav>
           <h1 className="text-4xl md:text-5xl font-extrabold text-brand-text tracking-tight">
-            Panier
+            Shopping Cart
           </h1>
         </div>
       </section>
@@ -150,12 +150,12 @@ export default function Cart() {
       <section className="max-w-7xl mx-auto px-6 py-16">
         {items.length === 0 ? (
           <div className="text-center py-24">
-            <p className="text-brand-muted mb-6">Votre panier est vide.</p>
+            <p className="text-brand-muted mb-6">Your cart is currently empty.</p>
             <Link
               to="/products"
               className="inline-block px-8 py-4 rounded-full bg-brand-text text-white font-semibold hover:bg-brand-red transition shadow-lg"
             >
-              Continuer les achats
+              Continue shopping
             </Link>
           </div>
         ) : (
@@ -189,7 +189,7 @@ export default function Cart() {
                         {item.name}
                       </Link>
                       <p className="text-xs text-brand-muted mt-1">
-                        Pureté {product?.purity || item.purity}
+                        Purity {product?.purity || item.purity}
                       </p>
                     </div>
                     <div className="flex items-center border border-brand-border rounded-full">
@@ -224,17 +224,17 @@ export default function Cart() {
             <aside className="lg:col-span-4">
               <div className="bg-white rounded-2xl border border-brand-border p-6 sticky top-28">
                 <h3 className="text-sm font-semibold uppercase tracking-widest text-brand-muted mb-4">
-                  Récapitulatif de commande
+                  Order Summary
                 </h3>
                 <div className="space-y-3 text-sm">
                   <div className="flex justify-between">
-                    <span className="text-brand-muted">Sous-total</span>
+                    <span className="text-brand-muted">Subtotal</span>
                     <span className="font-semibold text-brand-text">${subtotal}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-brand-muted">Livraison</span>
+                    <span className="text-brand-muted">Shipping</span>
                     <span className="font-semibold text-brand-green">
-                      {shipping === 0 ? 'Gratuite' : `$${shipping}`}
+                      {shipping === 0 ? 'Free' : `$${shipping}`}
                     </span>
                   </div>
                   <div className="pt-3 border-t border-brand-border flex justify-between">
@@ -247,14 +247,14 @@ export default function Cart() {
                   onClick={() => setShowForm(true)}
                   className="mt-6 w-full py-3.5 rounded-full bg-brand-text text-white font-semibold text-sm hover:bg-brand-red transition"
                 >
-                  Commander
+                  Place Order
                 </button>
 
                 <Link
                   to="/products"
                   className="mt-3 block text-center text-xs text-brand-muted hover:text-brand-text transition"
                 >
-                  Continuer les achats
+                  Continue shopping
                 </Link>
               </div>
             </aside>
@@ -262,17 +262,17 @@ export default function Cart() {
         )}
       </section>
 
-      {/* MODALE FORMULAIRE */}
+      {/* MODAL FORM */}
       {showForm && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div className="absolute inset-0 bg-black/50" onClick={closeForm} />
           <div className="relative bg-white rounded-2xl border border-brand-border shadow-2xl w-full max-w-lg p-6 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between mb-4">
-              <h3 className="text-lg font-bold text-brand-text">Vos informations</h3>
+              <h3 className="text-lg font-bold text-brand-text">Your Information</h3>
               <button
                 onClick={closeForm}
                 className="text-brand-muted hover:text-brand-red text-xl"
-                aria-label="Fermer"
+                aria-label="Close"
               >
                 ×
               </button>
@@ -283,7 +283,7 @@ export default function Cart() {
                 type="text"
                 value={form.name}
                 onChange={(e) => updateField('name', e.target.value)}
-                placeholder="Nom complet"
+                placeholder="Full name"
                 className="w-full px-4 py-2.5 rounded-xl border border-brand-border bg-brand-ivory text-sm outline-none focus:border-brand-green"
               />
               <input
@@ -297,14 +297,14 @@ export default function Cart() {
                 type="tel"
                 value={form.phone}
                 onChange={(e) => updateField('phone', e.target.value)}
-                placeholder="Téléphone"
+                placeholder="Phone"
                 className="w-full px-4 py-2.5 rounded-xl border border-brand-border bg-brand-ivory text-sm outline-none focus:border-brand-green"
               />
               <textarea
                 rows={3}
                 value={form.address}
                 onChange={(e) => updateField('address', e.target.value)}
-                placeholder="Adresse de livraison"
+                placeholder="Shipping address"
                 className="w-full px-4 py-2.5 rounded-xl border border-brand-border bg-brand-ivory text-sm outline-none focus:border-brand-green resize-none"
               />
             </div>
@@ -324,7 +324,7 @@ export default function Cart() {
               disabled={sending}
               className="mt-6 w-full py-3.5 rounded-full bg-brand-text text-white font-semibold text-sm hover:bg-brand-red transition disabled:opacity-60"
             >
-              {sending ? 'Envoi du reçu…' : 'Valider et recevoir le reçu par email'}
+              {sending ? 'Sending receipt…' : 'Confirm and receive receipt by email'}
             </button>
           </div>
         </div>
