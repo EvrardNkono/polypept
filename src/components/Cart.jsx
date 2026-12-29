@@ -2,8 +2,6 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useStore } from '../context/StoreContext';
 
-const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:5001/api';
-
 const money = (value) => `$${Number(value).toFixed(2)}`;
 
 const inputClass =
@@ -13,8 +11,7 @@ export default function Cart() {
   const { products, whatsappNumber } = useStore();
   const [items, setItems] = useState([]);
   const [showForm, setShowForm] = useState(false);
-  const [form, setForm] = useState({ name: '', email: '', phone: '', address: '' });
-  const [sending, setSending] = useState(false);
+  const [form, setForm] = useState({ name: '', phone: '', address: '' });
   const [message, setMessage] = useState(null);
 
   useEffect(() => {
@@ -51,22 +48,27 @@ export default function Cart() {
 
   const validate = () => {
     if (!form.name.trim()) return 'Name is required';
-    if (!form.email.trim() || !/^\S+@\S+\.\S+$/.test(form.email)) return 'Invalid email';
     if (!form.phone.trim()) return 'Phone is required';
     if (!form.address.trim()) return 'Address is required';
     return null;
   };
 
   const closeForm = () => {
-    if (sending) return;
     setShowForm(false);
     setMessage(null);
   };
 
-  const openWhatsApp = () => {
+  // La commande part uniquement sur WhatsApp (numéro fourni par le backend)
+  const sendOrder = () => {
+    const error = validate();
+    if (error) {
+      setMessage({ type: 'error', text: error });
+      return;
+    }
+
     const rawNumber = (whatsappNumber || '').replace(/\D/g, '');
     if (!rawNumber) {
-      alert('WhatsApp number is not configured.');
+      setMessage({ type: 'error', text: 'WhatsApp number is not configured.' });
       return;
     }
 
@@ -76,54 +78,17 @@ export default function Cart() {
     const msg =
       `Hello PolyPEPT, I would like to place an order:\n\n` +
       `${lines.join('\n')}\n\n` +
-      `Subtotal: ${money(subtotal)}\n` +
-      `Shipping: to be arranged based on destination\n` +
-      `Total (excluding shipping): ${money(total)}\n\n` +
-      `Name: ${form.name}\n` +
-      `Email: ${form.email}\n` +
-      `Phone: ${form.phone}\n` +
-      `Address: ${form.address}\n`;
+      `Total (excluding shipping): ${money(total)}\n` +
+      `Shipping: to be arranged based on destination\n\n` +
+      `Name: ${form.name.trim()}\n` +
+      `Phone: ${form.phone.trim()}\n` +
+      `Address: ${form.address.trim()}\n`;
 
-    window.open(`https://wa.me/${rawNumber}?text=${encodeURIComponent(msg)}`, '_blank');
-  };
+    const url = `https://wa.me/${rawNumber}?text=${encodeURIComponent(msg)}`;
+    // Si le navigateur bloque le nouvel onglet, on ouvre WhatsApp dans celui-ci
+    if (!window.open(url, '_blank')) window.location.href = url;
 
-  const sendReceiptEmail = async () => {
-    const error = validate();
-    if (error) {
-      setMessage({ type: 'error', text: error });
-      return;
-    }
-
-    setSending(true);
-    setMessage(null);
-
-    try {
-      const res = await fetch(`${API_BASE}/receipts/send-receipt`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          email: form.email.trim(),
-          name: form.name.trim(),
-          phone: form.phone.trim(),
-          address: form.address.trim(),
-          items,
-          subtotal,
-          total,
-        }),
-      });
-
-      if (!res.ok) {
-        const errData = await res.json().catch(() => ({}));
-        throw new Error(errData.message || 'Error sending receipt');
-      }
-
-      openWhatsApp();
-      setMessage({ type: 'success', text: 'Order sent! The receipt has been emailed to you.' });
-    } catch (err) {
-      setMessage({ type: 'error', text: err.message });
-    } finally {
-      setSending(false);
-    }
+    setMessage({ type: 'success', text: 'Press send in WhatsApp to confirm your order.' });
   };
 
   return (
@@ -274,7 +239,6 @@ export default function Cart() {
 
             <div className="space-y-3">
               <input type="text" value={form.name} onChange={(e) => updateField('name', e.target.value)} placeholder="Full name" className={inputClass} />
-              <input type="email" value={form.email} onChange={(e) => updateField('email', e.target.value)} placeholder="Email" className={inputClass} />
               <input type="tel" value={form.phone} onChange={(e) => updateField('phone', e.target.value)} placeholder="Phone" className={inputClass} />
               <textarea rows={3} value={form.address} onChange={(e) => updateField('address', e.target.value)} placeholder="Shipping address" className={`${inputClass} resize-none`} />
             </div>
@@ -286,11 +250,10 @@ export default function Cart() {
             )}
 
             <button
-              onClick={sendReceiptEmail}
-              disabled={sending}
-              className="mt-6 w-full py-3.5 rounded-full bg-brand-text text-white font-semibold text-sm hover:bg-brand-red transition disabled:opacity-60"
+              onClick={sendOrder}
+              className="mt-6 w-full py-3.5 rounded-full bg-brand-text text-white font-semibold text-sm hover:bg-brand-red transition"
             >
-              {sending ? 'Sending receipt…' : 'Confirm and receive receipt by email'}
+              Send order on WhatsApp
             </button>
           </div>
         </div>
