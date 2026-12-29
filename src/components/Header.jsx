@@ -225,6 +225,28 @@ export default function Header() {
           </div>
         </div>
 
+        {/* Barre de recherche (mobile et tablette) */}
+        <div className="lg:hidden px-4 sm:px-6 pb-3">
+          <div className="flex w-full items-center rounded-full border border-brand-border bg-brand-ivory focus-within:border-brand-green">
+            <input
+              type="search"
+              enterKeyHint="search"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              onKeyDown={(e) => { if (e.key === 'Enter') goSearch(); }}
+              placeholder="Search products..."
+              aria-label="Search products"
+              className="flex-1 min-w-0 bg-transparent px-4 py-2.5 text-base text-brand-text placeholder-brand-muted outline-none"
+            />
+            <button
+              onClick={goSearch}
+              className="mr-1 shrink-0 px-4 py-2 rounded-full bg-linear-to-r from-brand-red to-brand-green text-white text-sm font-semibold"
+            >
+              Search
+            </button>
+          </div>
+        </div>
+
         {/* 3. CATEGORY NAVIGATION BAR */}
         <div className="bg-linear-to-r from-brand-red via-brand-red/95 to-brand-green text-white relative z-50">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 flex items-center relative">
