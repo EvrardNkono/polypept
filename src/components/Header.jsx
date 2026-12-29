@@ -95,7 +95,7 @@ export default function Header() {
     <>
       {/* Header fixe */}
       <header
-        className={`fixed top-0 left-0 right-0 z-50 bg-white shadow-sm transition-transform duration-300 ${
+        className={`fixed top-0 left-0 right-0 z-50 bg-white shadow-sm transition-transform duration-300 overflow-visible ${
           visible ? 'translate-y-0' : '-translate-y-full'
         }`}
       >
@@ -232,7 +232,7 @@ export default function Header() {
               />
             </div>
 
-            <nav className="flex items-center gap-1 text-sm font-medium overflow-x-auto lg:overflow-visible">
+            <nav className="flex items-center gap-1 text-sm font-medium">
               <Link to="/" className="px-4 py-3.5 hover:bg-black/10 transition whitespace-nowrap">
                 Home
               </Link>

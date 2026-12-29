@@ -32,7 +32,7 @@ export default function Hero() {
   return (
     <section className="relative bg-brand-ivory border-b border-brand-border">
       {/* Bannière plein cadre */}
-      <div className="relative w-full h-[60vh] min-h-[420px] max-h-[720px] overflow-hidden">
+      <div className="relative w-full h-[60vh] min-h-420px max-h-720px overflow-hidden">
         {/* Desktop */}
         <div className="hidden sm:block absolute inset-0">
           {desktopBanners.length > 0 ? (
