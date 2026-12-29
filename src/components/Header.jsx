@@ -7,6 +7,7 @@ import ShopMegaMenu from './ShopMegaMenu';
 import SaleMegaMenu from './SaleMegaMenu';
 import DealsMegaMenu from './DealsMegaMenu';
 import ContactMegaMenu from './ContactMegaMenu';
+import SearchPreview from './SearchPreview';
 import { useStore } from '../context/StoreContext';
 
 export default function Header() {
@@ -18,6 +19,7 @@ export default function Header() {
   const [wishlistCount, setWishlistCount] = useState(0);
   const [visible, setVisible] = useState(true);
 
+  const [searchOpen, setSearchOpen] = useState(false);
   const [headerHeight, setHeaderHeight] = useState(140);
 
   const headerRef = useRef(null);
@@ -40,7 +42,32 @@ export default function Header() {
     if (searchQuery.trim()) params.set('search', searchQuery.trim());
     if (selectedCategory !== 'All Categories') params.set('category', selectedCategory);
     navigate(`/products?${params.toString()}`);
+    setSearchOpen(false);
   };
+
+  // Ouvre l'aperçu pendant la saisie et le ferme quand on quitte la recherche
+  const searchAreaProps = {
+    onFocus: () => setSearchOpen(true),
+    onChange: () => setSearchOpen(true),
+    onBlur: (e) => {
+      if (!e.currentTarget.contains(e.relatedTarget)) setSearchOpen(false);
+    },
+    onKeyDown: (e) => {
+      if (e.key === 'Escape') setSearchOpen(false);
+    },
+  };
+
+  const preview = searchOpen && (
+    <SearchPreview
+      query={searchQuery}
+      category={selectedCategory}
+      onSelect={() => {
+        setSearchOpen(false);
+        setSearchQuery('');
+      }}
+      onSeeAll={goSearch}
+    />
+  );
 
   const readCounts = () => {
     try {
@@ -157,7 +184,7 @@ export default function Header() {
           </Link>
 
           {/* Search Bar (desktop) */}
-          <div className="hidden lg:flex flex-1 max-w-2xl mx-6">
+          <div className="hidden lg:flex relative flex-1 max-w-2xl mx-6" {...searchAreaProps}>
             <div className="flex w-full items-center rounded-full border border-brand-border bg-brand-ivory focus-within:border-brand-green focus-within:ring-2 focus-within:ring-brand-green/20 transition">
               <select
                 value={selectedCategory}
@@ -184,6 +211,7 @@ export default function Header() {
                 Search
               </button>
             </div>
+            {preview}
           </div>
 
           {/* Icons */}
@@ -227,6 +255,7 @@ export default function Header() {
 
         {/* Barre de recherche (mobile et tablette) */}
         <div className="lg:hidden px-4 sm:px-6 pb-3">
+          <div className="relative" {...searchAreaProps}>
           <div className="flex w-full items-center rounded-full border border-brand-border bg-brand-ivory focus-within:border-brand-green">
             <input
               type="search"
@@ -244,6 +273,8 @@ export default function Header() {
             >
               Search
             </button>
+          </div>
+            {preview}
           </div>
         </div>
 
