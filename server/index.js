@@ -29,7 +29,7 @@ app.use(async (req, res, next) => {
   }
 });
 
-// Routes
+// Routees
 app.use('/api/auth', authRoutes);
 app.use('/api/products', productRoutes);
 app.use('/api/categories', categoryRoutes);
