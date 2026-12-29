@@ -18,6 +18,9 @@ export default function Header() {
   const [wishlistCount, setWishlistCount] = useState(0);
   const [visible, setVisible] = useState(true);
 
+  const [headerHeight, setHeaderHeight] = useState(140);
+
+  const headerRef = useRef(null);
   const closeTimer = useRef(null);
   const navigate = useNavigate();
   const { categories } = useStore();
@@ -63,6 +66,15 @@ export default function Header() {
     };
   }, []);
 
+  // Mesurer le header pour que l'espaceur ait la même hauteur
+  useEffect(() => {
+    const observer = new ResizeObserver(() => {
+      setHeaderHeight(headerRef.current.offsetHeight);
+    });
+    observer.observe(headerRef.current);
+    return () => observer.disconnect();
+  }, []);
+
   // Bloquer le défilement de la page quand le menu mobile est ouvert
   useEffect(() => {
     if (!mobileMenuOpen) return;
@@ -99,6 +111,7 @@ export default function Header() {
     <>
       {/* Header fixe */}
       <header
+        ref={headerRef}
         className={`fixed top-0 left-0 right-0 z-50 bg-white shadow-sm transition-transform duration-300 overflow-visible ${
           visible ? 'translate-y-0' : '-translate-y-full'
         }`}
@@ -174,7 +187,7 @@ export default function Header() {
           </div>
 
           {/* Icons */}
-          <div className="flex items-center gap-5 text-brand-text">
+          <div className="flex items-center gap-3 sm:gap-5 text-brand-text">
             <Link to="/account" className="flex items-center hover:text-brand-red transition" aria-label="Account">
               <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" />
@@ -236,7 +249,7 @@ export default function Header() {
               />
             </div>
 
-            <nav className="flex items-center gap-1 text-sm font-medium">
+            <nav className="flex flex-wrap min-w-0 items-center gap-1 text-sm font-medium">
               <Link to="/" className="px-4 py-3.5 hover:bg-black/10 transition whitespace-nowrap">
                 Home
               </Link>
@@ -371,7 +384,7 @@ export default function Header() {
       )}
 
       {/* Spacer pour compenser le header fixe */}
-      <div className="h-35" />
+      <div style={{ height: headerHeight }} />
     </>
   );
 }
