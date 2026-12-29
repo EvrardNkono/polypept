@@ -217,7 +217,6 @@ export default function Header() {
           <div className="max-w-7xl mx-auto px-4 sm:px-6 flex items-center relative">
             {/* SHOP BY CATEGORY */}
             <div
-              className="relative"
               onMouseEnter={() => openMenu('shop-by-category')}
               onMouseLeave={scheduleClose}
             >
@@ -244,7 +243,6 @@ export default function Header() {
 
               {/* SHOP */}
               <div
-                className="relative"
                 onMouseEnter={() => openMenu('shop')}
                 onMouseLeave={scheduleClose}
               >
@@ -264,7 +262,6 @@ export default function Header() {
 
               {/* CATEGORIES (HOT) */}
               <div
-                className="relative"
                 onMouseEnter={() => openMenu('categories')}
                 onMouseLeave={scheduleClose}
               >
@@ -286,7 +283,6 @@ export default function Header() {
 
               {/* PRODUCTS (SALE) */}
               <div
-                className="relative"
                 onMouseEnter={() => openMenu('sale')}
                 onMouseLeave={scheduleClose}
               >
@@ -305,7 +301,6 @@ export default function Header() {
 
               {/* TOP DEALS */}
               <div
-                className="relative"
                 onMouseEnter={() => openMenu('deals')}
                 onMouseLeave={scheduleClose}
               >
@@ -321,7 +316,6 @@ export default function Header() {
 
               {/* CONTACT US */}
               <div
-                className="relative"
                 onMouseEnter={() => openMenu('contact')}
                 onMouseLeave={scheduleClose}
               >
@@ -377,7 +371,7 @@ export default function Header() {
       )}
 
       {/* Spacer pour compenser le header fixe */}
-      <div className="h-140px" />
+      <div className="h-35" />
     </>
   );
 }
